@@ -105,6 +105,11 @@ def _parse_cards(raw_cards: Any, source: str) -> dict[str, CardSpec]:
                 f"{source}: card '{name}' uses backend 'real' but has no "
                 f"'resource' (e.g. 'PXI1Slot2')"
             )
+        if resource is not None and not isinstance(resource, str):
+            raise ConfigError(
+                f"{source}: card '{name}' has invalid resource {resource!r}; "
+                f"expected a string (e.g. 'PXI1Slot2')"
+            )
         cards[name] = CardSpec(name=name, backend=backend, resource=resource)
     return cards
 
@@ -117,6 +122,7 @@ def _parse_signals(
             f"{source}: 'signals' must be a non-empty mapping of signal name -> spec"
         )
     signals: dict[str, SignalSpec] = {}
+    bindings: dict[tuple[str, str], str] = {}  # (card, channel) -> signal name
     for name, spec in raw_signals.items():
         if not isinstance(spec, dict):
             raise ConfigError(f"{source}: signal '{name}' must be a mapping")
@@ -130,12 +136,31 @@ def _parse_signals(
             raise ConfigError(
                 f"{source}: signal '{name}' references unknown card '{card}'"
             )
+
+        capability = spec["capability"]
+        if not isinstance(capability, str) or not capability.strip():
+            raise ConfigError(
+                f"{source}: signal '{name}' has invalid capability {capability!r}; "
+                f"expected a non-empty string"
+            )
+        channel = spec["channel"]
+        if not isinstance(channel, str) or not channel.strip():
+            raise ConfigError(
+                f"{source}: signal '{name}' has invalid channel {channel!r}; "
+                f"expected a non-empty string (e.g. 'port0/line3', 'ai0')"
+            )
+
+        binding = (card, channel)
+        if binding in bindings:
+            raise ConfigError(
+                f"{source}: signals '{bindings[binding]}' and '{name}' both map to "
+                f"{card} channel '{channel}'; each physical channel may back only "
+                f"one logical signal"
+            )
+        bindings[binding] = name
+
         options = {k: v for k, v in spec.items() if k not in _SIGNAL_REQUIRED}
         signals[name] = SignalSpec(
-            name=name,
-            card=card,
-            capability=spec["capability"],
-            channel=str(spec["channel"]),
-            options=options,
+            name=name, card=card, capability=capability, channel=channel, options=options
         )
     return signals

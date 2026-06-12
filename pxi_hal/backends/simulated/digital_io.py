@@ -20,7 +20,13 @@ from pxi_hal.errors import DirectionError
 
 
 def _norm(state: object) -> int:
-    """Normalize a line state to 0/1 from bool, int, or 'high'/'low'."""
+    """Normalize a line state to 0/1, rejecting impossible values.
+
+    Accepts only bool, the ints 0/1, or 'high'/'low'. Anything else (2, -1,
+    [1], objects) raises — the simulator must not let a test inject a line
+    state that real hardware could never produce."""
+    if isinstance(state, bool):
+        return int(state)
     if isinstance(state, str):
         s = state.lower()
         if s == "high":
@@ -28,7 +34,11 @@ def _norm(state: object) -> int:
         if s == "low":
             return 0
         raise ValueError(f"invalid state {state!r}; expected 'high' or 'low'")
-    return 1 if state else 0
+    if isinstance(state, int) and state in (0, 1):
+        return state
+    raise ValueError(
+        f"invalid digital state {state!r}; expected 0, 1, bool, 'high', or 'low'"
+    )
 
 
 class SimulatedDigitalIO(DigitalIO):

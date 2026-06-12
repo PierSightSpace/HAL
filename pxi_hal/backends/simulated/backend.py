@@ -12,12 +12,27 @@ from pxi_hal.backends.base import CapabilityBackend
 from pxi_hal.backends.simulated.digital_io import SimulatedDigitalIO
 from pxi_hal.capabilities.resource import Resource
 from pxi_hal.config import CardSpec
-from pxi_hal.errors import UnknownCapabilityError
+from pxi_hal.errors import ConfigError, UnknownCapabilityError
+
+
+def _check_options(capability: str, channel: str, options: dict, allowed: set[str]) -> None:
+    """Reject option keys the capability doesn't understand, so a typo'd option
+    (e.g. 'direciton') fails loudly instead of being silently ignored. Every
+    capability builder declares its allowed options and calls this first."""
+    unknown = set(options) - allowed
+    if unknown:
+        raise ConfigError(
+            f"capability {capability!r} on channel {channel!r}: unknown "
+            f"option(s) {sorted(unknown)}; allowed: {sorted(allowed)}"
+        )
 
 
 def _build_digital_io(channel: str, **options: Any) -> Resource:
+    _check_options("DigitalIO", channel, options, {"direction", "initial"})
     return SimulatedDigitalIO(
-        channel=channel, direction=options.get("direction", "output")
+        channel=channel,
+        direction=options.get("direction", "output"),
+        initial=options.get("initial", 0),
     )
 
 

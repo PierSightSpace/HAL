@@ -37,10 +37,22 @@ class Resource(ABC):
         return self._is_open
 
     def open(self) -> None:
-        """Bring the resource online. Idempotent — a second call is a no-op."""
+        """Bring the resource online. Idempotent — a second call is a no-op.
+
+        If ``_open()`` raises after partially acquiring a driver handle, a
+        best-effort ``_close()`` runs before the error propagates, so a failed
+        open never leaves an orphaned task/session. (Subclasses must therefore
+        make ``_close()`` tolerant of partially-opened state — see below.)"""
         if self._is_open:
             return
-        self._open()
+        try:
+            self._open()
+        except BaseException:
+            try:
+                self._close()
+            except Exception:
+                pass  # cleanup is best-effort; don't mask the original failure
+            raise
         self._is_open = True
 
     def close(self) -> None:
@@ -69,7 +81,11 @@ class Resource(ABC):
 
     @abstractmethod
     def _close(self) -> None:
-        """Release the driver task/session/resource. Implemented by subclasses."""
+        """Release the driver task/session/resource. Implemented by subclasses.
+
+        Must be best-effort and idempotent: it may be called to clean up after a
+        failed/partial ``_open()``, so it cannot assume the resource was fully
+        acquired."""
 
     def __enter__(self) -> "Resource":
         self.open()
