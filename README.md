@@ -25,8 +25,24 @@ pytest -q          # runs the full simulated stack — no NI packages required
 
 ```bash
 pip install -e .[dev,real]
-pytest -m hw       # hardware smoke tests
+pytest -m hw       # hardware smoke tests (edit resource names in tests/hw/ first)
 ```
+
+### Python version on the bench machine
+
+NI Python package support (checked 2026-06; see `docs/ni-driver-support.md`):
+
+| Package  | Supports 3.13 | Supports 3.14 |
+|----------|:------------:|:-------------:|
+| nidaqmx  | yes | yes |
+| pyvisa   | yes | yes |
+| nifgen (nimi-python 1.4.9) | yes (classified) | not yet classified |
+
+**Recommendation: use Python 3.13 on the PXI machine.** All three packages
+support it. `nifgen` declares `requires-python >=3.9` (so it installs on 3.14) but
+its latest release classifies only through 3.13, so 3.14 is unverified by NI. The
+**dev machine is unaffected** — it runs the simulated stack only and imports no NI
+package, so any Python ≥3.11 (here: 3.14.5) is fine.
 
 ## Layout
 

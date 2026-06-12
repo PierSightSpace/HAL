@@ -1,8 +1,13 @@
 """Real backend — dispatches to NI driver adapters.
 
-The capability adapters (NI-DAQmx / NI-FGEN / NI-VISA) are implemented in Phase 3.
-NI drivers are imported lazily inside each adapter's ``_open()`` — never at module
-scope here — so importing this module stays safe on a machine with no NI software.
+NI drivers (nidaqmx / nifgen / pyvisa) are imported lazily inside each adapter's
+``_open()`` — never at module scope — so importing this module (and constructing
+adapters) stays safe on a machine with no NI software. The driver only loads when
+a real card is actually opened by TestBench.start().
+
+Phase 3 status: DigitalIO (PXI-6509) and WaveformGenerator (PXI-5412) are fully
+implemented; the other four are skeletons that raise NotImplementedError on open()
+until validated on hardware.
 """
 
 from __future__ import annotations
@@ -10,8 +15,40 @@ from __future__ import annotations
 from typing import Any
 
 from pxi_hal.backends.base import CapabilityBackend
+from pxi_hal.backends.real.digital_io import RealDigitalIO
+from pxi_hal.backends.real.skeletons import (
+    RealAnalogInput,
+    RealAnalogOutput,
+    RealCounter,
+    RealDigitalPattern,
+    RealSerialBus,
+)
+from pxi_hal.backends.real.waveform_generator import RealWaveformGenerator
 from pxi_hal.capabilities.resource import Resource
 from pxi_hal.config import CardSpec
+from pxi_hal.errors import ConfigError, UnknownCapabilityError
+
+# Canonical per-capability config options accepted by the REAL adapters. The
+# simulated backend accepts these plus test-only conveniences (constant, loopback).
+_HARDWARE_OPTIONS: dict[str, set[str]] = {
+    "DigitalIO": {"direction"},
+    "WaveformGenerator": set(),
+    "AnalogInput": {"scale", "limits"},
+    "AnalogOutput": {"scale", "limits"},
+    "Counter": {"edge", "mode"},
+    "SerialBus": {"baud", "mode", "data_bits", "stop_bits", "parity", "encoding"},
+    "DigitalPattern": {"num_lines"},
+}
+
+_ADAPTERS: dict[str, type[Resource]] = {
+    "DigitalIO": RealDigitalIO,
+    "WaveformGenerator": RealWaveformGenerator,
+    "AnalogInput": RealAnalogInput,
+    "AnalogOutput": RealAnalogOutput,
+    "Counter": RealCounter,
+    "SerialBus": RealSerialBus,
+    "DigitalPattern": RealDigitalPattern,
+}
 
 
 class RealBackend(CapabilityBackend):
@@ -21,7 +58,23 @@ class RealBackend(CapabilityBackend):
         self.card = card
 
     def build(self, capability: str, channel: str, **options: Any) -> Resource:
-        raise NotImplementedError(
-            "real backend adapters are implemented in Phase 3 "
-            f"(requested {capability!r} on channel {channel!r})"
-        )
+        adapter = _ADAPTERS.get(capability)
+        if adapter is None:
+            raise UnknownCapabilityError(
+                f"real backend has no capability {capability!r} "
+                f"(available: {sorted(_ADAPTERS)})"
+            )
+        allowed = _HARDWARE_OPTIONS.get(capability, set())
+        unknown = set(options) - allowed
+        if unknown:
+            raise ConfigError(
+                f"capability {capability!r} on channel {channel!r}: unknown "
+                f"option(s) {sorted(unknown)}; allowed: {sorted(allowed)}"
+            )
+        resource = self.card.resource if self.card else None
+        if not resource:
+            raise ConfigError(
+                f"real backend requires a card 'resource' name to build "
+                f"{capability!r} on channel {channel!r}"
+            )
+        return adapter(resource=resource, channel=channel, **options)

@@ -28,8 +28,8 @@ Full detail, acceptance criteria, and verification steps live in `tasks/plan.md`
 - [ ] 🛑 **CHECKPOINT 2** — all six capabilities usable sim-only  *(awaiting review; 70 tests pass sim-only)*
 
 ## Phase 3 — Real backend (skeletons + 6509 & 5412 full)
-- [ ] **T3.1** Real adapter skeletons for all 6 (lazy import, NotImplementedError)
-- [ ] **T3.2** Real `DigitalIO` for PXI-6509 (NI-DAQmx) — full *(HW-PENDING smoke test)*
-- [ ] **T3.3** Real `WaveformGenerator` for PXI-5412 (NI-FGEN) — full *(HW-PENDING smoke test)*
-- [ ] **T3.4** Mixed-backend integration test + Python 3.14 wheel check
-- [ ] 🛑 **CHECKPOINT 3** — deliverable complete; hand off
+- [x] **T3.1** Real adapter skeletons for all 6 (lazy import, NotImplementedError)
+- [x] **T3.2** Real `DigitalIO` for PXI-6509 (NI-DAQmx) — full *(HW-PENDING: tests/hw/)*
+- [x] **T3.3** Real `WaveformGenerator` for PXI-5412 (NI-FGEN) — full *(HW-PENDING: tests/hw/)*
+- [x] **T3.4** Mixed-backend integration test + Python wheel check (docs/ni-driver-support.md)
+- [ ] 🛑 **CHECKPOINT 3** — deliverable complete; hand off  *(awaiting review; 97 pass, 2 hw skipped)*

@@ -42,8 +42,10 @@ def test_unknown_backend_raises():
         get_backend(CardSpec("C", "quantum"))
 
 
-def test_real_backend_build_not_yet_implemented():
-    # Phase 1: real backend dispatches but adapters arrive in Phase 3.
+def test_real_backend_builds_adapter_without_ni():
+    # Phase 3: real backend builds real adapters; the NI driver loads lazily on
+    # open(), not at build(), so construction works on this NI-less machine.
     backend = get_backend(CardSpec("C", "real", "PXI1Slot9"))
-    with pytest.raises(NotImplementedError):
-        backend.build("DigitalIO", "port0/line0")
+    adapter = backend.build("DigitalIO", "port0/line0", direction="output")
+    assert adapter.is_open is False
+    assert adapter.physical_channel == "PXI1Slot9/port0/line0"
