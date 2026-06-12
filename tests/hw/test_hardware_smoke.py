@@ -51,6 +51,8 @@ def test_analog_input_6323_reads_voltage():
     from pxi_hal.backends.real.analog_input import RealAnalogInput
 
     ai = RealAnalogInput(resource=DAQMX_AI_RESOURCE, channel="ai0",
+                         terminal_config="rse",          # match your wiring!
+                         input_min=-10.0, input_max=10.0,  # full 6323 range, no clip
                          limits={"min": -10.0, "max": 10.0})
     with ai:
         value = ai.read()

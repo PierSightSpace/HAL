@@ -50,12 +50,17 @@ def _build_waveform_generator(channel: str, **options: Any) -> Resource:
 
 
 def _build_analog_input(channel: str, **options: Any) -> Resource:
-    _check_options("AnalogInput", channel, options, {"scale", "limits", "constant"})
+    _check_options("AnalogInput", channel, options,
+                   {"scale", "limits", "constant",
+                    "terminal_config", "input_min", "input_max"})
     return SimulatedAnalogInput(
         channel=channel,
         scale=options.get("scale"),
         limits=options.get("limits"),
         constant=options.get("constant", 0.0),
+        terminal_config=options.get("terminal_config", "default"),
+        input_min=options.get("input_min", -10.0),
+        input_max=options.get("input_max", 10.0),
     )
 
 

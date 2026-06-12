@@ -49,8 +49,11 @@ signals:
     card: PXI6323
     capability: AnalogInput
     channel: ai0
+    terminal_config: rse              # single-ended vs AI GND — must match wiring
+    input_min: 0.0                    # ADC range in volts (distinct from limits)
+    input_max: 5.0
     scale: {gain: 2.0, offset: 0.0}   # half-scale divider -> ×2 in engineering units
-    limits: {min: 3.0, max: 3.6}
+    limits: {min: 3.0, max: 3.6}      # engineering-unit pass/fail window
   DAC_OUT:
     card: PXI6323
     capability: AnalogOutput

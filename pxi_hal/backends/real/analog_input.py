@@ -4,27 +4,31 @@ Status: code-complete, HW-PENDING. Cannot be executed without the card + the
 NI-DAQmx runtime; validate with tests/hw/ on the PXI machine before trusting it.
 
 Lifecycle: a single on-demand AI voltage task is created in _open() and closed in
-_close(). This capability is one channel; multi-channel strings are rejected at
-open() so read() stays a scalar. DAQmx returns volts (raw); the configured
-``scale`` maps raw -> engineering units. nidaqmx is imported lazily inside _open().
-
-Extension points (left at driver defaults here, like the first DigitalIO/FGEN
-adapters): NI-DAQmx add_ai_voltage_chan also takes terminal_config (RSE/NRSE/
-DIFFERENTIAL) and an input min_val/max_val range. To make those configurable, add
-them as options to BOTH the simulated and real AnalogInput allowed-option sets so
-configs stay portable, then pass them through here.
+_close(). One channel only (enforced before the NI import). DAQmx returns volts
+(raw); the configured ``scale`` maps raw -> engineering units. The task is created
+with the configured ``terminal_config`` and input range (``input_min``/``input_max``)
+rather than the driver defaults — the driver default is +/-5 V (clips the 6323's
++/-10 V range) and DEFAULT terminal config (differential on a 6323, wrong for
+single-ended wiring), both of which silently mismeasure. nidaqmx imported lazily.
 """
 
 from __future__ import annotations
+
+import re
 
 from pxi_hal.capabilities.analog_input import AnalogInput
 from pxi_hal.errors import ConfigError
 from pxi_hal.validation import require_count
 
+_AI_CHANNEL = re.compile(r"ai\d+")
+
 
 class RealAnalogInput(AnalogInput):
-    def __init__(self, *, resource: str, channel: str, scale=None, limits=None) -> None:
-        super().__init__(channel=channel, scale=scale, limits=limits)
+    def __init__(self, *, resource: str, channel: str, scale=None, limits=None,
+                 terminal_config="default", input_min=-10.0, input_max=10.0) -> None:
+        super().__init__(channel=channel, scale=scale, limits=limits,
+                         terminal_config=terminal_config,
+                         input_min=input_min, input_max=input_max)
         self._resource = resource
         self._task = None  # nidaqmx.Task, created on open
 
@@ -34,11 +38,12 @@ class RealAnalogInput(AnalogInput):
         return f"{self._resource}/{self._channel}"
 
     def _require_single_channel(self) -> None:
-        ch = self._channel
-        if ":" in ch or "," in ch:
+        # Allowlist (not a denylist): exactly one 'aiN' channel, so read() stays
+        # scalar and an empty/typo/range string fails at open(), not in the driver.
+        if not _AI_CHANNEL.fullmatch(self._channel or ""):
             raise ConfigError(
-                f"AnalogInput is a single channel; channel {ch!r} looks like a "
-                f"range/list. Use one channel per signal, e.g. 'ai0'."
+                f"AnalogInput channel must be a single 'aiN' channel (e.g. 'ai0'); "
+                f"got {self._channel!r}"
             )
 
     def _open(self) -> None:
@@ -46,11 +51,25 @@ class RealAnalogInput(AnalogInput):
         # with or without NI software installed.
         self._require_single_channel()
         import nidaqmx
+        from nidaqmx.constants import TerminalConfiguration
+
+        tc = {
+            "default": TerminalConfiguration.DEFAULT,
+            "rse": TerminalConfiguration.RSE,
+            "nrse": TerminalConfiguration.NRSE,
+            "differential": TerminalConfiguration.DIFF,
+            "pseudodifferential": TerminalConfiguration.PSEUDO_DIFF,
+        }[self._terminal_config]
 
         # If add_ai_voltage_chan fails, the task object still exists and _close()
         # will clear it (Resource.open() invokes _close() on a failed _open()).
         self._task = nidaqmx.Task()
-        self._task.ai_channels.add_ai_voltage_chan(self.physical_channel)
+        self._task.ai_channels.add_ai_voltage_chan(
+            self.physical_channel,
+            terminal_config=tc,
+            min_val=self._input_min,
+            max_val=self._input_max,
+        )
 
     def _close(self) -> None:
         # Best-effort + idempotent: may be called after a partial _open().

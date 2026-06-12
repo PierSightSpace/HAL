@@ -34,7 +34,7 @@ from pxi_hal.errors import ConfigError, UnknownCapabilityError
 _HARDWARE_OPTIONS: dict[str, set[str]] = {
     "DigitalIO": {"direction"},
     "WaveformGenerator": set(),
-    "AnalogInput": {"scale", "limits"},
+    "AnalogInput": {"scale", "limits", "terminal_config", "input_min", "input_max"},
     "AnalogOutput": {"scale", "limits"},
     "Counter": {"edge", "mode"},
     "SerialBus": {"baud", "mode", "data_bits", "stop_bits", "parity", "encoding"},

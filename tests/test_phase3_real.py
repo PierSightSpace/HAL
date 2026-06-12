@@ -85,11 +85,13 @@ def test_real_analog_input_constructs_and_applies_scale_metadata():
     assert ai.is_open is False
 
 
-@pytest.mark.parametrize("bad_channel", ["ai0:3", "ai0,ai1"])
-def test_real_analog_input_rejects_multichannel(bad_channel):
+@pytest.mark.parametrize("bad_channel", ["ai0:3", "ai0,ai1", "ai", "ao0", "", "ai0 "])
+def test_real_analog_input_rejects_non_single_ai_channel(bad_channel):
+    # Allowlist (^ai\d+$): ranges, lists, ports, typos, and empty all fail at
+    # open() before the NI import — not as a driver crash on hardware.
     ai = _real("PXI1Slot4").build("AnalogInput", bad_channel)
-    with pytest.raises(ConfigError, match="single channel"):
-        ai.open()  # rejected before the NI import
+    with pytest.raises(ConfigError, match="single 'aiN'"):
+        ai.open()
 
 
 def test_real_analog_input_open_without_ni_raises_clear_error():
@@ -97,6 +99,39 @@ def test_real_analog_input_open_without_ni_raises_clear_error():
     with pytest.raises(ModuleNotFoundError):
         ai.open()
     assert ai.is_open is False
+
+
+def test_real_analog_input_passes_terminal_config_and_range():
+    ai = _real("PXI1Slot4").build(
+        "AnalogInput", "ai0", terminal_config="rse", input_min=0.0, input_max=5.0
+    )
+    assert ai.terminal_config == "rse"
+    assert ai.input_range == (0.0, 5.0)
+
+
+def test_real_analog_input_rejects_bad_terminal_config():
+    with pytest.raises(ConfigError, match="terminal_config"):
+        _real("PXI1Slot4").build("AnalogInput", "ai0", terminal_config="sideways")
+
+
+class _FakeTask:
+    """Stand-in for a DAQmx task so read()'s scaling is testable without NI."""
+    def __init__(self, value):
+        self._value = value
+
+    def read(self):
+        return self._value
+
+    def close(self):
+        pass
+
+
+def test_real_analog_input_read_applies_scale_without_hardware():
+    ai = _real("PXI1Slot4").build("AnalogInput", "ai0", scale={"gain": 2.0, "offset": 0.1})
+    # Inject a fake task and mark open, bypassing the NI driver entirely.
+    ai._task = _FakeTask(2.5)
+    ai._is_open = True
+    assert ai.read() == 2.0 * 2.5 + 0.1  # raw volts -> engineering units
 
 
 def test_real_backend_requires_resource():

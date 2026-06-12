@@ -15,8 +15,14 @@ from pxi_hal.validation import require_count
 
 
 class SimulatedAnalogInput(AnalogInput):
-    def __init__(self, *, channel=None, scale=None, limits=None, constant=0.0):
-        super().__init__(channel=channel, scale=scale, limits=limits)
+    def __init__(self, *, channel=None, scale=None, limits=None, constant=0.0,
+                 terminal_config="default", input_min=-10.0, input_max=10.0):
+        # terminal_config / input range are hardware-config metadata: validated
+        # and stored (so config is portable to the real backend) but not applied
+        # by the simulator, which is scripted directly in engineering units.
+        super().__init__(channel=channel, scale=scale, limits=limits,
+                         terminal_config=terminal_config,
+                         input_min=input_min, input_max=input_max)
         self._constant = float(constant)
         self._scripted: deque[float] = deque()
 
