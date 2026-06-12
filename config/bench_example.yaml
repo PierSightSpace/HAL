@@ -1,0 +1,24 @@
+# Example bench configuration.
+#
+# Phase 1 covers DigitalIO (PXI-6509) only; the other cards/capabilities are
+# added in Phase 2 (T2.7). To bring a card online on the real bench, change its
+# `backend: simulated` to `backend: real` and set its `resource` to the NI
+# resource name (visible in NI MAX, e.g. "PXI1Slot2"). No code changes needed.
+
+cards:
+  PXI6509:
+    backend: simulated      # -> real on the bench machine
+    resource: PXI1Slot2     # NI resource name (used only when backend: real)
+
+signals:
+  DUT_RESET:
+    card: PXI6509
+    capability: DigitalIO
+    channel: port0/line3
+    direction: output
+
+  STATUS_LED:
+    card: PXI6509
+    capability: DigitalIO
+    channel: port0/line0
+    direction: input

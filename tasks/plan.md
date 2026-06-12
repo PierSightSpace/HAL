@@ -224,6 +224,12 @@ tests; the other four are skeletoned for a one-line config flip on arrival.
 
 ---
 
+## 4a. Version control — OPEN DECISION (deferred)
+Local git is in use (commit per checkpoint). GitHub hosting deferred until the
+team decides **dedicated repo vs. company monorepo**. When chosen, `git remote add`
++ `git push` sends the full local history up — no rework. Default recommendation:
+a dedicated private repo (pxi_hal is reusable infra consumed by multiple DUT suites).
+
 ## 5. Risks & mitigations (carried from spec assumptions)
 - **Scriptable mocks validate code, not wiring/scaling** → HW-PENDING smoke tests per
   real adapter gate trust in that adapter.

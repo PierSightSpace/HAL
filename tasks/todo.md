@@ -9,13 +9,13 @@ Full detail, acceptance criteria, and verification steps live in `tasks/plan.md`
 - [ ] 🛑 **CHECKPOINT 0** — review layout, naming, lifecycle abstraction  *(awaiting review)*
 
 ## Phase 1 — Walking skeleton: DigitalIO end-to-end (sim)
-- [ ] **T1.1** `DigitalIO` interface
-- [ ] **T1.2** Simulated `DigitalIO` (scriptable reads + write recording / assert_sequence)
-- [ ] **T1.3** Two-tier config loader + validation (cards + signals)
-- [ ] **T1.4** Backend factory (simulated|real, lazy real import)
-- [ ] **T1.5** TestBench manager (start/stop/`__getitem__`, safe teardown)
-- [ ] **T1.6** pytest `conftest` fixtures + end-to-end sim test
-- [ ] 🛑 **CHECKPOINT 1** — walking skeleton works; review ergonomics
+- [x] **T1.1** `DigitalIO` interface
+- [x] **T1.2** Simulated `DigitalIO` (scriptable reads + write recording / assert_sequence)
+- [x] **T1.3** Two-tier config loader + validation (cards + signals)
+- [x] **T1.4** Backend factory (simulated|real, lazy real import)
+- [x] **T1.5** TestBench manager (start/stop/`__getitem__`, safe teardown)
+- [x] **T1.6** pytest `conftest` fixtures + end-to-end sim test
+- [ ] 🛑 **CHECKPOINT 1** — walking skeleton works; review ergonomics  *(awaiting review; 41 tests pass sim-only)*
 
 ## Phase 2 — Remaining capabilities (sim), each a vertical slice
 - [ ] **T2.1** `WaveformGenerator` (interface + sim + test)

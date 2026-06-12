@@ -53,6 +53,16 @@ class Resource(ABC):
         finally:
             self._is_open = False
 
+    def _require_open(self) -> None:
+        """Guard for capability operations: raise if the resource isn't open.
+
+        Lets backends fail loudly on use-before-``start()`` instead of silently
+        misbehaving — the same mistake would raise on real hardware too."""
+        if not self._is_open:
+            raise RuntimeError(
+                f"{type(self).__name__} is not open; start the TestBench first"
+            )
+
     @abstractmethod
     def _open(self) -> None:
         """Acquire the driver task/session/resource. Implemented by subclasses."""

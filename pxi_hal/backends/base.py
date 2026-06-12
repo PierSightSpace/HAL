@@ -19,10 +19,9 @@ from abc import ABC, abstractmethod
 from typing import Any
 
 from pxi_hal.capabilities.resource import Resource
+from pxi_hal.errors import UnknownCapabilityError
 
-
-class UnknownCapabilityError(KeyError):
-    """Raised when a backend is asked to build a capability it does not provide."""
+__all__ = ["CapabilityBackend", "UnknownCapabilityError"]
 
 
 class CapabilityBackend(ABC):
