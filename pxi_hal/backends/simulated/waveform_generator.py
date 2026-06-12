@@ -5,6 +5,9 @@ from __future__ import annotations
 from typing import Sequence
 
 from pxi_hal.capabilities.waveform_generator import Waveform, WaveformGenerator
+from pxi_hal.validation import (
+    require_count, require_finite, require_non_negative, require_positive,
+)
 
 
 class SimulatedWaveformGenerator(WaveformGenerator):
@@ -29,22 +32,28 @@ class SimulatedWaveformGenerator(WaveformGenerator):
 
     def generate_standard(self, waveform, frequency, amplitude, offset=0.0, phase=0.0):
         self._require_open()
+        wf = Waveform.coerce(waveform)
+        # DC has no frequency; everything else needs a positive frequency.
+        freq = require_non_negative("frequency", frequency) if wf is Waveform.DC \
+            else require_positive("frequency", frequency)
         self.history.append({
             "kind": "standard",
-            "waveform": Waveform.coerce(waveform),
-            "frequency": float(frequency),
-            "amplitude": float(amplitude),
-            "offset": float(offset),
-            "phase": float(phase),
+            "waveform": wf,
+            "frequency": freq,
+            "amplitude": require_non_negative("amplitude", amplitude),  # Vpp
+            "offset": require_finite("offset", offset),
+            "phase": require_finite("phase", phase),
         })
         self._running = True
 
     def generate_arbitrary(self, samples: Sequence[float], sample_rate: float):
         self._require_open()
+        buf = [require_finite("sample", s) for s in samples]
+        require_count("arbitrary waveform length", len(buf))
         self.history.append({
             "kind": "arbitrary",
-            "samples": list(samples),
-            "sample_rate": float(sample_rate),
+            "samples": buf,
+            "sample_rate": require_positive("sample_rate", sample_rate),
         })
         self._running = True
 
@@ -53,7 +62,7 @@ class SimulatedWaveformGenerator(WaveformGenerator):
         self._running = False
         self.history.append({"kind": "stop"})
 
-    # --- test assertion helpers ---
+    # --- test assertion helpers (not part of the HAL contract) ---
     def assert_generating(self, **expected) -> None:
         assert self._running, "generator is not running"
         last = self.last or {}

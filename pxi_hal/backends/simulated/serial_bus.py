@@ -1,51 +1,56 @@
-"""Simulated SerialBus — records writes; scriptable responses, with loopback.
+"""Simulated SerialBus — records writes; scriptable responses via a receive buffer.
 
-``set_next_response`` queues responses for read()/query(). If nothing is queued,
-the bus loops back the most recent write (a common DUT-echo test pattern).
+``set_next_response`` appends bytes to a receive buffer; read()/query() consume
+from it, so partial reads don't lose the remainder (like a real serial RX buffer).
+If the buffer is empty, read() returns b"" — a forgotten ``set_next_response``
+fails loudly in the test rather than being masked. Pass ``loopback=True`` to opt
+into echoing writes (for DUTs that genuinely echo).
 """
 
 from __future__ import annotations
-
-from collections import deque
 
 from pxi_hal.capabilities.serial_bus import SerialBus, to_bytes
 
 
 class SimulatedSerialBus(SerialBus):
-    def __init__(self, **kwargs):
+    def __init__(self, *, loopback: bool = False, **kwargs):
         super().__init__(**kwargs)
+        self._loopback = bool(loopback)
         self.writes: list[bytes] = []
-        self._responses: deque[bytes] = deque()
-        self._last_write = b""
+        self._rx = bytearray()  # pending received bytes
 
     def _open(self) -> None:
         pass
 
     def _close(self) -> None:
-        pass
+        self._rx.clear()
 
     def write(self, data) -> int:
         self._require_open()
         payload = to_bytes(data, self._encoding)
         self.writes.append(payload)
-        self._last_write = payload
+        if self._loopback:
+            self._rx.extend(payload)
         return len(payload)
 
     def read(self, num_bytes: int = -1) -> bytes:
         self._require_open()
-        if self._responses:
-            resp = self._responses.popleft()
+        if num_bytes < 0:
+            out = bytes(self._rx)
+            self._rx.clear()
         else:
-            resp = self._last_write  # loopback
-        return resp if num_bytes < 0 else resp[:num_bytes]
+            out = bytes(self._rx[:num_bytes])
+            del self._rx[:num_bytes]
+        return out
 
     def query(self, command) -> bytes:
         self.write(command)
         return self.read()
 
-    # --- test scripting helpers ---
+    # --- test scripting / assertion helpers (not part of the HAL contract) ---
     def set_next_response(self, *responses) -> None:
-        self._responses.extend(to_bytes(r, self._encoding) for r in responses)
+        for r in responses:
+            self._rx.extend(to_bytes(r, self._encoding))
 
     def assert_wrote(self, *expected) -> None:
         exp = [to_bytes(e, self._encoding) for e in expected]

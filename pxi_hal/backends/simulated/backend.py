@@ -67,14 +67,28 @@ def _build_analog_output(channel: str, **options: Any) -> Resource:
 
 
 def _build_counter(channel: str, **options: Any) -> Resource:
-    _check_options("Counter", channel, options, {"edge"})
-    return SimulatedCounter(channel=channel, edge=options.get("edge", "rising"))
+    _check_options("Counter", channel, options, {"edge", "mode"})
+    return SimulatedCounter(
+        channel=channel,
+        edge=options.get("edge", "rising"),
+        mode=options.get("mode", "count"),
+    )
 
 
 def _build_serial_bus(channel: str, **options: Any) -> Resource:
     _check_options("SerialBus", channel, options,
-                   {"baud", "mode", "data_bits", "stop_bits", "parity", "encoding"})
-    return SimulatedSerialBus(port=channel, **options)
+                   {"baud", "mode", "data_bits", "stop_bits", "parity",
+                    "encoding", "loopback"})
+    return SimulatedSerialBus(
+        port=channel,
+        baud=options.get("baud", 9600),
+        mode=options.get("mode", "rs232"),
+        data_bits=options.get("data_bits", 8),
+        stop_bits=options.get("stop_bits", 1),
+        parity=options.get("parity", "none"),
+        encoding=options.get("encoding", "ascii"),
+        loopback=options.get("loopback", False),
+    )
 
 
 def _build_digital_pattern(channel: str, **options: Any) -> Resource:

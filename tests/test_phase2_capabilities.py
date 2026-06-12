@@ -111,9 +111,14 @@ def test_serial_bus_query_with_scripted_response():
     assert bus.baud == 115200
 
 
-def test_serial_bus_loopback_when_no_response_scripted():
+def test_serial_bus_no_response_returns_empty_by_default():
     bus = _build("SerialBus", channel="0")
-    assert bus.query("PING") == b"PING"  # str encoded, looped back as bytes
+    assert bus.query("PING") == b""  # loopback off by default -> empty, fails loudly
+
+
+def test_serial_bus_loopback_is_opt_in():
+    bus = _build("SerialBus", channel="0", loopback=True)
+    assert bus.query("PING") == b"PING"  # str encoded, echoed back as bytes
 
 
 # --- DigitalPattern (T2.6) ----------------------------------------------------

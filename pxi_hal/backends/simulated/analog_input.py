@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections import deque
 
 from pxi_hal.capabilities.analog_input import AnalogInput
+from pxi_hal.validation import require_count
 
 
 class SimulatedAnalogInput(AnalogInput):
@@ -33,9 +34,10 @@ class SimulatedAnalogInput(AnalogInput):
 
     def read_many(self, count: int) -> list[float]:
         self._require_open()
+        require_count("read_many count", count)
         return [self.read() for _ in range(count)]
 
-    # --- test scripting helpers ---
+    # --- test scripting helpers (not part of the HAL contract) ---
     def set_next_read(self, *values: float) -> None:
         self._scripted.extend(float(v) for v in values)
 

@@ -12,6 +12,11 @@ from enum import Enum
 
 
 from pxi_hal.capabilities.resource import Resource
+from pxi_hal.errors import ConfigError
+
+_DATA_BITS = (5, 6, 7, 8)
+_STOP_BITS = (1, 2)
+_PARITY = ("none", "even", "odd", "mark", "space")
 
 
 class SerialMode(Enum):
@@ -25,13 +30,19 @@ class SerialMode(Enum):
         try:
             return cls(str(value).lower())
         except ValueError:
-            raise ValueError(
+            raise ConfigError(
                 f"invalid serial mode {value!r}; expected 'rs232' or 'rs485'"
             ) from None
 
 
 def to_bytes(data: "bytes | str", encoding: str = "ascii") -> bytes:
     return data if isinstance(data, bytes) else str(data).encode(encoding)
+
+
+def _validate(name, value, ok, expected):
+    if not ok(value):
+        raise ConfigError(f"invalid {name} {value!r}; expected {expected}")
+    return value
 
 
 class SerialBus(Resource):
@@ -41,15 +52,23 @@ class SerialBus(Resource):
                  encoding: str = "ascii") -> None:
         super().__init__()
         self._port = port
-        self._baud = int(baud)
+        self._baud = _validate("baud", int(baud), lambda b: b > 0, "a positive integer")
         self._mode = SerialMode.coerce(mode)
-        self._data_bits = int(data_bits)
-        self._stop_bits = int(stop_bits)
-        self._parity = str(parity)
+        self._data_bits = _validate("data_bits", int(data_bits),
+                                    lambda v: v in _DATA_BITS, f"one of {_DATA_BITS}")
+        self._stop_bits = _validate("stop_bits", int(stop_bits),
+                                    lambda v: v in _STOP_BITS, f"one of {_STOP_BITS}")
+        self._parity = _validate("parity", str(parity).lower(),
+                                 lambda p: p in _PARITY, f"one of {_PARITY}")
         self._encoding = encoding
 
     @property
     def port(self) -> str | None:
+        return self._port
+
+    @property
+    def channel(self) -> str | None:
+        # Alias for uniformity: every capability exposes .channel.
         return self._port
 
     @property
@@ -59,6 +78,18 @@ class SerialBus(Resource):
     @property
     def mode(self) -> SerialMode:
         return self._mode
+
+    @property
+    def data_bits(self) -> int:
+        return self._data_bits
+
+    @property
+    def stop_bits(self) -> int:
+        return self._stop_bits
+
+    @property
+    def parity(self) -> str:
+        return self._parity
 
     @property
     def encoding(self) -> str:

@@ -11,6 +11,7 @@ from enum import Enum
 from typing import Sequence
 
 from pxi_hal.capabilities.resource import Resource
+from pxi_hal.errors import ConfigError
 
 
 class Waveform(Enum):
@@ -29,7 +30,7 @@ class Waveform(Enum):
         try:
             return cls(str(value).lower())
         except ValueError:
-            raise ValueError(
+            raise ConfigError(
                 f"invalid waveform {value!r}; expected one of "
                 f"{[w.value for w in cls]}"
             ) from None
@@ -50,15 +51,20 @@ class WaveformGenerator(Resource):
     def generate_standard(self, waveform: "Waveform | str", frequency: float,
                           amplitude: float, offset: float = 0.0,
                           phase: float = 0.0) -> None:
-        """Begin generating a standard function waveform."""
+        """Begin generating a standard function waveform.
+
+        Units: ``frequency`` Hz (>0; ignored for DC), ``amplitude`` Vpp (>=0),
+        ``offset`` V, ``phase`` degrees."""
 
     @abstractmethod
     def generate_arbitrary(self, samples: Sequence[float], sample_rate: float) -> None:
-        """Begin generating an arbitrary waveform from a sample buffer."""
+        """Begin generating an arbitrary waveform from a sample buffer at
+        ``sample_rate`` samples/s (>0)."""
 
     @abstractmethod
     def stop(self) -> None:
-        """Stop generation and drive the output to a safe (idle) state."""
+        """Stop generation and disable the output (safe idle = output disabled,
+        no signal driven)."""
 
     def generate_sine(self, frequency: float, amplitude: float,
                       offset: float = 0.0) -> None:
