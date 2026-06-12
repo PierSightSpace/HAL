@@ -55,6 +55,12 @@ def test_waveform_rejects_bad_timing():
         wg.generate_arbitrary([0.0, 1.0], sample_rate=0)
 
 
+def test_waveform_arbitrary_rejects_out_of_normalized_range():
+    wg = _build("WaveformGenerator")
+    with pytest.raises(ValueError, match="normalized range"):
+        wg.generate_arbitrary([0.0, 1.5], sample_rate=1e6)   # 1.5 > 1.0
+
+
 def test_digital_pattern_rejects_word_too_wide():
     dp = _build("DigitalPattern", channel="p", num_lines=8)
     with pytest.raises(ValueError):

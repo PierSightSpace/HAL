@@ -50,6 +50,11 @@ class SimulatedWaveformGenerator(WaveformGenerator):
         self._require_open()
         buf = [require_finite("sample", s) for s in samples]
         require_count("arbitrary waveform length", len(buf))
+        for s in buf:  # normalized data, same constraint the real FGEN enforces
+            if not -1.0 <= s <= 1.0:
+                raise ValueError(
+                    f"arbitrary sample {s!r} outside normalized range [-1.0, 1.0]"
+                )
         self.history.append({
             "kind": "arbitrary",
             "samples": buf,

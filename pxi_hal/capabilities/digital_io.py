@@ -68,4 +68,8 @@ class DigitalIO(Resource):
 
     @abstractmethod
     def read(self) -> int:
-        """Return the line level as 0 or 1."""
+        """Return the line level as 0 or 1.
+
+        On an INPUT line this is the measured level. On an OUTPUT line it is the
+        last commanded state (a software shadow) — digital-output tasks are not
+        hardware-readable, so output readback reflects what was last driven."""

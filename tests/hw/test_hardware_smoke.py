@@ -38,8 +38,10 @@ def test_digital_io_6509_loopback():
     with out, inp:
         out.set_high()
         assert inp.read() == 1
+        assert out.read() == 1   # output software-shadow readback
         out.set_low()
         assert inp.read() == 0
+        assert out.read() == 0
 
 
 @pytest.mark.skipif(not _driver_present("nifgen"), reason="nifgen not installed")

@@ -60,6 +60,15 @@ def test_real_digital_io_open_without_ni_raises_clear_error_not_at_build():
     assert dio.is_open is False  # failed open self-cleaned (F1)
 
 
+@pytest.mark.parametrize("bad_channel", ["port0/line0:7", "port0/line0,line1", "port0"])
+def test_real_digital_io_rejects_multiline_channel(bad_channel):
+    # Single-line is enforced at _open() *before* the NI import, so this fails
+    # the same way with or without NI software installed.
+    dio = _real().build("DigitalIO", bad_channel, direction="output")
+    with pytest.raises(ConfigError, match="single static line"):
+        dio.open()
+
+
 def test_real_skeleton_open_raises_not_implemented():
     ai = _real("PXI1Slot4").build("AnalogInput", "ai0")
     with pytest.raises(NotImplementedError, match="not implemented yet"):

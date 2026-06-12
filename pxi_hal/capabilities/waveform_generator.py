@@ -59,7 +59,10 @@ class WaveformGenerator(Resource):
     @abstractmethod
     def generate_arbitrary(self, samples: Sequence[float], sample_rate: float) -> None:
         """Begin generating an arbitrary waveform from a sample buffer at
-        ``sample_rate`` samples/s (>0)."""
+        ``sample_rate`` samples/s (>0).
+
+        Samples must be normalized to [-1.0, +1.0] (NI-FGEN requirement); output
+        scaling is the generator's job, not the data's."""
 
     @abstractmethod
     def stop(self) -> None:
