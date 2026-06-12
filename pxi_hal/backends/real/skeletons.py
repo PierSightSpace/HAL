@@ -1,18 +1,18 @@
 """Skeleton real adapters — not yet implemented.
 
-Phase 3 fully implements DigitalIO (PXI-6509) and WaveformGenerator (PXI-5412).
-The remaining four capabilities are skeletons: they construct fine (so a mixed
-real/simulated bench builds on a machine with no NI software), but raise a clear
-NotImplementedError when opened, naming the capability/resource/channel. Each
-graduates into its own module (like real/digital_io.py) when implemented against
-its card. NI drivers are never imported here.
+Implemented so far: DigitalIO (PXI-6509), WaveformGenerator (PXI-5412), and
+AnalogInput (PXI-6323) — each in its own module. The capabilities here are still
+skeletons: they construct fine (so a mixed real/simulated bench builds on a
+machine with no NI software), but raise a clear NotImplementedError when opened,
+naming the capability/resource/channel. Each graduates into its own module (like
+real/digital_io.py) when implemented against its card. NI drivers are never
+imported here.
 """
 
 from __future__ import annotations
 
 from typing import Sequence
 
-from pxi_hal.capabilities.analog_input import AnalogInput
 from pxi_hal.capabilities.analog_output import AnalogOutput
 from pxi_hal.capabilities.counter import Counter
 from pxi_hal.capabilities.digital_pattern import DigitalPattern
@@ -21,28 +21,9 @@ from pxi_hal.capabilities.serial_bus import SerialBus
 
 def _todo(capability: str, resource: str, channel) -> NotImplementedError:
     return NotImplementedError(
-        f"real {capability} adapter is not implemented yet; Phase 3 implements "
-        f"DigitalIO (PXI-6509) and WaveformGenerator (PXI-5412) first "
+        f"real {capability} adapter is not implemented yet "
         f"(resource={resource!r}, channel={channel!r})"
     )
-
-
-class RealAnalogInput(AnalogInput):
-    def __init__(self, *, resource, channel, scale=None, limits=None):
-        super().__init__(channel=channel, scale=scale, limits=limits)
-        self._resource = resource
-
-    def _open(self):
-        raise _todo("AnalogInput", self._resource, self.channel)
-
-    def _close(self):
-        pass
-
-    def read(self) -> float:
-        raise _todo("AnalogInput", self._resource, self.channel)
-
-    def read_many(self, count: int) -> list[float]:
-        raise _todo("AnalogInput", self._resource, self.channel)
 
 
 class RealAnalogOutput(AnalogOutput):

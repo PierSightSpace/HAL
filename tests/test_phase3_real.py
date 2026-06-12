@@ -13,6 +13,7 @@ import sys
 
 import pytest
 
+from pxi_hal.backends.real.analog_input import RealAnalogInput
 from pxi_hal.backends.real.digital_io import RealDigitalIO
 from pxi_hal.backends.real.waveform_generator import RealWaveformGenerator
 from pxi_hal.capabilities.digital_io import DigitalIO
@@ -70,9 +71,32 @@ def test_real_digital_io_rejects_multiline_channel(bad_channel):
 
 
 def test_real_skeleton_open_raises_not_implemented():
-    ai = _real("PXI1Slot4").build("AnalogInput", "ai0")
+    # AnalogOutput is still a skeleton (AnalogInput is now fully implemented).
+    ao = _real("PXI1Slot4").build("AnalogOutput", "ao0")
     with pytest.raises(NotImplementedError, match="not implemented yet"):
+        ao.open()
+
+
+def test_real_analog_input_constructs_and_applies_scale_metadata():
+    ai = _real("PXI1Slot4").build("AnalogInput", "ai0", scale={"gain": 2.0, "offset": 0.1})
+    assert isinstance(ai, RealAnalogInput)
+    assert ai.physical_channel == "PXI1Slot4/ai0"
+    assert ai.scale.gain == 2.0 and ai.scale.offset == 0.1
+    assert ai.is_open is False
+
+
+@pytest.mark.parametrize("bad_channel", ["ai0:3", "ai0,ai1"])
+def test_real_analog_input_rejects_multichannel(bad_channel):
+    ai = _real("PXI1Slot4").build("AnalogInput", bad_channel)
+    with pytest.raises(ConfigError, match="single channel"):
+        ai.open()  # rejected before the NI import
+
+
+def test_real_analog_input_open_without_ni_raises_clear_error():
+    ai = _real("PXI1Slot4").build("AnalogInput", "ai0")
+    with pytest.raises(ModuleNotFoundError):
         ai.open()
+    assert ai.is_open is False
 
 
 def test_real_backend_requires_resource():

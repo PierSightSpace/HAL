@@ -5,8 +5,9 @@ NI drivers (nidaqmx / nifgen / pyvisa) are imported lazily inside each adapter's
 adapters) stays safe on a machine with no NI software. The driver only loads when
 a real card is actually opened by TestBench.start().
 
-Phase 3 status: DigitalIO (PXI-6509) and WaveformGenerator (PXI-5412) are fully
-implemented; the other four are skeletons that raise NotImplementedError on open()
+Status: DigitalIO (PXI-6509), WaveformGenerator (PXI-5412), and AnalogInput
+(PXI-6323) are fully implemented; the remaining four (AnalogOutput, Counter,
+SerialBus, DigitalPattern) are skeletons that raise NotImplementedError on open()
 until validated on hardware.
 """
 
@@ -15,9 +16,9 @@ from __future__ import annotations
 from typing import Any
 
 from pxi_hal.backends.base import CapabilityBackend
+from pxi_hal.backends.real.analog_input import RealAnalogInput
 from pxi_hal.backends.real.digital_io import RealDigitalIO
 from pxi_hal.backends.real.skeletons import (
-    RealAnalogInput,
     RealAnalogOutput,
     RealCounter,
     RealDigitalPattern,

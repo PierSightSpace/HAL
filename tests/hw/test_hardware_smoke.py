@@ -20,8 +20,9 @@ import pytest
 pytestmark = pytest.mark.hw
 
 # Adjust to your chassis (NI MAX resource names).
-DAQMX_RESOURCE = "PXI1Slot2"   # PXI-6509
-FGEN_RESOURCE = "PXI1Slot3"    # PXI-5412
+DAQMX_RESOURCE = "PXI1Slot2"      # PXI-6509 (digital I/O)
+FGEN_RESOURCE = "PXI1Slot3"       # PXI-5412 (waveform gen)
+DAQMX_AI_RESOURCE = "PXI1Slot4"   # PXI-6323 (analog input)
 
 
 def _driver_present(name: str) -> bool:
@@ -42,6 +43,19 @@ def test_digital_io_6509_loopback():
         out.set_low()
         assert inp.read() == 0
         assert out.read() == 0
+
+
+@pytest.mark.skipif(not _driver_present("nidaqmx"), reason="nidaqmx not installed")
+def test_analog_input_6323_reads_voltage():
+    """Read a voltage; drive ai0 from a known source (e.g. the 5412 or a DMM ref)."""
+    from pxi_hal.backends.real.analog_input import RealAnalogInput
+
+    ai = RealAnalogInput(resource=DAQMX_AI_RESOURCE, channel="ai0",
+                         limits={"min": -10.0, "max": 10.0})
+    with ai:
+        value = ai.read()
+        assert isinstance(value, float)
+        assert ai.in_limits(value), f"{value} V outside expected range"
 
 
 @pytest.mark.skipif(not _driver_present("nifgen"), reason="nifgen not installed")
