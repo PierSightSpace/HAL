@@ -25,7 +25,7 @@ dev = [
 ]
 
 [tool.setuptools.packages.find]
-include = ["pxi_hal*"]
+include = ["pxi_hal*", "dut*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
