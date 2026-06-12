@@ -18,14 +18,14 @@ Full detail, acceptance criteria, and verification steps live in `tasks/plan.md`
 - [ ] 🛑 **CHECKPOINT 1** — walking skeleton works; review ergonomics  *(awaiting review; 41 tests pass sim-only)*
 
 ## Phase 2 — Remaining capabilities (sim), each a vertical slice
-- [ ] **T2.1** `WaveformGenerator` (interface + sim + test)
-- [ ] **T2.2** `AnalogInput` (interface + sim + test)
-- [ ] **T2.3** `AnalogOutput` (+ verify one interface fits 6323 **and** 6739)
-- [ ] **T2.4** `Counter` (interface + sim + test)
-- [ ] **T2.5** `SerialBus` (UART/RS-232/RS-485, sim loopback + test)
-- [ ] **T2.6** `DigitalPattern` (clocked vectors — separate from DigitalIO)
-- [ ] **T2.7** Complete `config/bench_example.yaml` (all 6 cards)
-- [ ] 🛑 **CHECKPOINT 2** — all six capabilities usable sim-only
+- [x] **T2.1** `WaveformGenerator` (interface + sim + test)
+- [x] **T2.2** `AnalogInput` (interface + sim + test)
+- [x] **T2.3** `AnalogOutput` (+ verify one interface fits 6323 **and** 6739)
+- [x] **T2.4** `Counter` (interface + sim + test)
+- [x] **T2.5** `SerialBus` (UART/RS-232/RS-485, sim loopback + test)
+- [x] **T2.6** `DigitalPattern` (clocked vectors — separate from DigitalIO)
+- [x] **T2.7** Complete `config/bench_example.yaml` (all 6 cards)
+- [ ] 🛑 **CHECKPOINT 2** — all six capabilities usable sim-only  *(awaiting review; 70 tests pass sim-only)*
 
 ## Phase 3 — Real backend (skeletons + 6509 & 5412 full)
 - [ ] **T3.1** Real adapter skeletons for all 6 (lazy import, NotImplementedError)

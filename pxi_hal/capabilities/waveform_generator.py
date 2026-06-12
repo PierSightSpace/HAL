@@ -1,0 +1,65 @@
+"""WaveformGenerator — arbitrary/standard waveform generation (e.g. NI PXI-5412).
+
+Backed on real hardware by NI-FGEN. Generates standard function waveforms
+(sine/square/...) or arbitrary sample buffers on a single output channel.
+"""
+
+from __future__ import annotations
+
+from abc import abstractmethod
+from enum import Enum
+from typing import Sequence
+
+from pxi_hal.capabilities.resource import Resource
+
+
+class Waveform(Enum):
+    SINE = "sine"
+    SQUARE = "square"
+    TRIANGLE = "triangle"
+    RAMP_UP = "ramp_up"
+    RAMP_DOWN = "ramp_down"
+    DC = "dc"
+    NOISE = "noise"
+
+    @classmethod
+    def coerce(cls, value: "Waveform | str") -> "Waveform":
+        if isinstance(value, cls):
+            return value
+        try:
+            return cls(str(value).lower())
+        except ValueError:
+            raise ValueError(
+                f"invalid waveform {value!r}; expected one of "
+                f"{[w.value for w in cls]}"
+            ) from None
+
+
+class WaveformGenerator(Resource):
+    """Abstract single-channel waveform generator."""
+
+    def __init__(self, *, channel: str | None = None) -> None:
+        super().__init__()
+        self._channel = channel
+
+    @property
+    def channel(self) -> str | None:
+        return self._channel
+
+    @abstractmethod
+    def generate_standard(self, waveform: "Waveform | str", frequency: float,
+                          amplitude: float, offset: float = 0.0,
+                          phase: float = 0.0) -> None:
+        """Begin generating a standard function waveform."""
+
+    @abstractmethod
+    def generate_arbitrary(self, samples: Sequence[float], sample_rate: float) -> None:
+        """Begin generating an arbitrary waveform from a sample buffer."""
+
+    @abstractmethod
+    def stop(self) -> None:
+        """Stop generation and drive the output to a safe (idle) state."""
+
+    def generate_sine(self, frequency: float, amplitude: float,
+                      offset: float = 0.0) -> None:
+        self.generate_standard(Waveform.SINE, frequency, amplitude, offset)

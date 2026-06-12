@@ -1,7 +1,9 @@
 """Simulated backend — builds scriptable in-memory capabilities.
 
-Maps a capability name to its simulated implementation. New capabilities are
-registered in :data:`_BUILDERS` as they are added (Phase 2).
+Maps a capability name to its simulated implementation. Each builder declares the
+options it understands and calls :func:`_check_options`, so a misspelled or
+unsupported option fails loudly (a typo'd 'direciton' errors rather than being
+silently ignored) — the pattern every capability follows.
 """
 
 from __future__ import annotations
@@ -9,7 +11,13 @@ from __future__ import annotations
 from typing import Any, Callable
 
 from pxi_hal.backends.base import CapabilityBackend
+from pxi_hal.backends.simulated.analog_input import SimulatedAnalogInput
+from pxi_hal.backends.simulated.analog_output import SimulatedAnalogOutput
+from pxi_hal.backends.simulated.counter import SimulatedCounter
 from pxi_hal.backends.simulated.digital_io import SimulatedDigitalIO
+from pxi_hal.backends.simulated.digital_pattern import SimulatedDigitalPattern
+from pxi_hal.backends.simulated.serial_bus import SimulatedSerialBus
+from pxi_hal.backends.simulated.waveform_generator import SimulatedWaveformGenerator
 from pxi_hal.capabilities.resource import Resource
 from pxi_hal.config import CardSpec
 from pxi_hal.errors import ConfigError, UnknownCapabilityError
@@ -36,9 +44,53 @@ def _build_digital_io(channel: str, **options: Any) -> Resource:
     )
 
 
+def _build_waveform_generator(channel: str, **options: Any) -> Resource:
+    _check_options("WaveformGenerator", channel, options, set())
+    return SimulatedWaveformGenerator(channel=channel)
+
+
+def _build_analog_input(channel: str, **options: Any) -> Resource:
+    _check_options("AnalogInput", channel, options, {"scale", "limits", "constant"})
+    return SimulatedAnalogInput(
+        channel=channel,
+        scale=options.get("scale"),
+        limits=options.get("limits"),
+        constant=options.get("constant", 0.0),
+    )
+
+
+def _build_analog_output(channel: str, **options: Any) -> Resource:
+    _check_options("AnalogOutput", channel, options, {"scale", "limits"})
+    return SimulatedAnalogOutput(
+        channel=channel, scale=options.get("scale"), limits=options.get("limits")
+    )
+
+
+def _build_counter(channel: str, **options: Any) -> Resource:
+    _check_options("Counter", channel, options, {"edge"})
+    return SimulatedCounter(channel=channel, edge=options.get("edge", "rising"))
+
+
+def _build_serial_bus(channel: str, **options: Any) -> Resource:
+    _check_options("SerialBus", channel, options,
+                   {"baud", "mode", "data_bits", "stop_bits", "parity", "encoding"})
+    return SimulatedSerialBus(port=channel, **options)
+
+
+def _build_digital_pattern(channel: str, **options: Any) -> Resource:
+    _check_options("DigitalPattern", channel, options, {"num_lines"})
+    return SimulatedDigitalPattern(channel=channel, num_lines=options.get("num_lines", 8))
+
+
 # capability name -> builder(channel, **options) -> Resource
 _BUILDERS: dict[str, Callable[..., Resource]] = {
     "DigitalIO": _build_digital_io,
+    "WaveformGenerator": _build_waveform_generator,
+    "AnalogInput": _build_analog_input,
+    "AnalogOutput": _build_analog_output,
+    "Counter": _build_counter,
+    "SerialBus": _build_serial_bus,
+    "DigitalPattern": _build_digital_pattern,
 }
 
 
