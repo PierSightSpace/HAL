@@ -28,6 +28,9 @@ pip install -e .[dev,real]
 pytest -m hw       # hardware smoke tests (edit resource names in tests/hw/ first)
 ```
 
+Full controller setup (transfer, Python version, NI runtimes, bring-up) is in
+[`DEPLOYMENT.md`](DEPLOYMENT.md).
+
 ### Python version on the bench machine
 
 NI Python package support (checked 2026-06; see `docs/ni-driver-support.md`):
