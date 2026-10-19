@@ -1,9 +1,14 @@
-# Deployment — moving pxi_hal to the PXI chassis controller
+# Deployment — moving pxi_hal to a PXI chassis controller
 
 This project is developed on a non-NI machine against the simulated backend. To
-run against real hardware it must be transferred to the PXI chassis controller and
+run against real hardware it must be transferred to a PXI chassis controller and
 set up there. The `.venv/` and the NI drivers are **per-machine** — you rebuild
 them on the controller, you do not copy them.
+
+This repo is shared by multiple controllers (one per chassis). The code and
+tests are identical on every controller; only the active chassis config differs
+— see **Step 5** and `config/chassis/README.md`. Clone the same repo on each
+controller; do not fork or re-author the HAL per chassis.
 
 ## 1. Transfer
 
@@ -63,19 +68,30 @@ and install are intact **before** you touch hardware.
 
 ## 5. Bring up real hardware
 
-1. In your bench config, set the cards you have to `backend: real` and give each
-   the NI MAX `resource` name. Cards not yet present stay `backend: simulated` —
-   you can run a mixed bench.
-2. Edit `tests/hw/test_hardware_smoke.py`:
-   - set the `*_RESOURCE` constants to your NI MAX resource names;
-   - for AnalogInput, set `terminal_config` to match your wiring (`rse` for
-     single-ended, `differential` for differential) and the input voltage range.
+This step is **config-only — never edit code or tests** to bring up a chassis;
+everything machine-specific lives in one YAML file per chassis under
+`config/chassis/` (full convention in `config/chassis/README.md`).
+
+1. Create (or edit) `config/chassis/<name>.yaml` for this chassis — copy
+   `config/bench_example.yaml` if it's new. Set the cards you have to
+   `backend: real` and give each the NI MAX `resource` name. Cards not yet
+   present stay `backend: simulated` — you can run a mixed bench. For
+   AnalogInput, also set `terminal_config` to match your wiring (`rse` for
+   single-ended, `differential` for differential) and the input voltage range.
+2. Point this controller at that file, once, e.g. in its shell/PowerShell profile:
+   ```powershell
+   $env:PXI_HAL_BENCH_CONFIG = "config/chassis/<name>.yaml"
+   ```
 3. Run the hardware gate:
    ```
    pytest -m hw
    ```
-   These exercise the fully-implemented real adapters against the live cards.
-   **Until a card's `hw` smoke test passes, treat its real adapter as unverified.**
+   `tests/hw/test_hardware_smoke.py` reads resource names from
+   `PXI_HAL_BENCH_CONFIG` — it's identical on every controller. A test for a
+   card this chassis doesn't have (absent, or still `backend: simulated`) skips
+   with a reason instead of failing. These exercise the fully-implemented real
+   adapters against the live cards. **Until a card's `hw` smoke test passes,
+   treat its real adapter as unverified.**
 
 ## Status of real adapters
 
@@ -84,10 +100,10 @@ and install are intact **before** you touch hardware.
 | DigitalIO | PXI-6509 | implemented (HW-PENDING) |
 | WaveformGenerator | PXI-5412 | implemented (HW-PENDING) |
 | AnalogInput | PXI-6323 | implemented (HW-PENDING) |
-| AnalogOutput | PXI-6323 / 6739 | skeleton (raises until implemented) |
-| Counter | PXI-6323 | skeleton |
+| AnalogOutput | PXI-6323 / 6739 | implemented (HW-PENDING) |
+| DigitalPattern | PXI-6537 | implemented (HW-PENDING) |
+| Counter | PXI-6323 | skeleton (raises until implemented) |
 | SerialBus | PXI-8431 | skeleton |
-| DigitalPattern | PXI-6537 | skeleton |
 
 "HW-PENDING" = code-complete, never executed on hardware; the `pytest -m hw`
 smoke test is the gate that verifies it. Skeletons construct (so a mixed bench
@@ -103,3 +119,8 @@ builds) but raise `NotImplementedError` on open until implemented against the ca
   logical signal (capability + channel). Check the resource name and wiring.
 - AnalogInput reads look wrong/clipped → check `terminal_config` matches wiring and
   `input_min`/`input_max` cover your signal (default is the 6323's full ±10 V).
+- `ConfigError: PXI_HAL_BENCH_CONFIG is not set` → this controller hasn't been
+  pointed at its chassis config yet; see Step 5.2.
+- A `pytest -m hw` test skips with "is not backend:real in the active chassis
+  config" → that card is either not in `config/chassis/<name>.yaml` yet, or
+  still `backend: simulated` there — not a code problem.

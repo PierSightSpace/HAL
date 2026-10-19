@@ -14,11 +14,13 @@ import sys
 import pytest
 
 from pxi_hal.backends.real.analog_input import RealAnalogInput
+from pxi_hal.backends.real.analog_output import RealAnalogOutput
 from pxi_hal.backends.real.digital_io import RealDigitalIO
+from pxi_hal.backends.real.digital_pattern import RealDigitalPattern
 from pxi_hal.backends.real.waveform_generator import RealWaveformGenerator
 from pxi_hal.capabilities.digital_io import DigitalIO
 from pxi_hal.config import CardSpec, parse_config
-from pxi_hal.errors import ConfigError, UnknownCapabilityError
+from pxi_hal.errors import ConfigError, LimitError, UnknownCapabilityError
 from pxi_hal.factory import get_backend
 from pxi_hal.testbench import TestBench
 
@@ -35,6 +37,7 @@ def test_importing_real_backend_imports_no_ni_driver():
             del sys.modules[name]
     import pxi_hal.backends.real.backend  # noqa: F401
     import pxi_hal.backends.real.digital_io  # noqa: F401
+    import pxi_hal.backends.real.digital_pattern  # noqa: F401
     import pxi_hal.backends.real.waveform_generator  # noqa: F401
     import pxi_hal.backends.real.skeletons  # noqa: F401
     leaked = [m for m in _NI if m in sys.modules]
@@ -71,10 +74,10 @@ def test_real_digital_io_rejects_multiline_channel(bad_channel):
 
 
 def test_real_skeleton_open_raises_not_implemented():
-    # AnalogOutput is still a skeleton (AnalogInput is now fully implemented).
-    ao = _real("PXI1Slot4").build("AnalogOutput", "ao0")
+    # Counter is still a skeleton (AnalogOutput is now fully implemented).
+    ctr = _real("PXI1Slot4").build("Counter", "ctr0")
     with pytest.raises(NotImplementedError, match="not implemented yet"):
-        ao.open()
+        ctr.open()
 
 
 def test_real_analog_input_constructs_and_applies_scale_metadata():
@@ -132,6 +135,87 @@ def test_real_analog_input_read_applies_scale_without_hardware():
     ai._task = _FakeTask(2.5)
     ai._is_open = True
     assert ai.read() == 2.0 * 2.5 + 0.1  # raw volts -> engineering units
+
+
+def test_real_analog_output_constructs_and_applies_limits_metadata():
+    ao = _real("PXI1Slot4").build("AnalogOutput", "ao0", limits={"min": 0.0, "max": 5.0})
+    assert isinstance(ao, RealAnalogOutput)
+    assert ao.physical_channel == "PXI1Slot4/ao0"
+    assert ao.limits.min == 0.0 and ao.limits.max == 5.0
+    assert ao.is_open is False
+
+
+@pytest.mark.parametrize("bad_channel", ["ao0:3", "ao0,ao1", "ao", "ai0", "", "ao0 "])
+def test_real_analog_output_rejects_non_single_ao_channel(bad_channel):
+    # Allowlist (^ao\d+$): ranges, lists, ports, typos, and empty all fail at
+    # open() before the NI import — not as a driver crash on hardware.
+    ao = _real("PXI1Slot4").build("AnalogOutput", bad_channel)
+    with pytest.raises(ConfigError, match="single 'aoN'"):
+        ao.open()
+
+
+def test_real_analog_output_open_without_ni_raises_clear_error():
+    ao = _real("PXI1Slot4").build("AnalogOutput", "ao0")
+    with pytest.raises(ModuleNotFoundError):
+        ao.open()
+    assert ao.is_open is False
+
+
+class _FakeAoTask:
+    """Stand-in for a DAQmx AO task so write()'s limit check is testable
+    without NI — records what was written like the simulator does."""
+    def __init__(self):
+        self.writes: list = []
+
+    def write(self, value, auto_start=True):
+        self.writes.append(value)
+
+    def close(self):
+        pass
+
+
+def test_real_analog_output_write_applies_limits_without_hardware():
+    ao = _real("PXI1Slot4").build("AnalogOutput", "ao0", limits={"min": 0.0, "max": 5.0})
+    # Inject a fake task and mark open, bypassing the NI driver entirely.
+    task = _FakeAoTask()
+    ao._task = task
+    ao._is_open = True
+
+    ao.write(3.3)
+    assert task.writes == [3.3]
+
+    with pytest.raises(LimitError):
+        ao.write(6.0)  # exceeds configured limit, same as the simulator
+
+
+def test_real_digital_pattern_constructs_without_ni():
+    dp = _real("PXI1Slot6").build("DigitalPattern", "port0", num_lines=8)
+    assert isinstance(dp, RealDigitalPattern)
+    assert dp.physical_channel == "PXI1Slot6/port0"
+    assert dp.is_open is False
+
+
+@pytest.mark.parametrize("bad_channel", ["port0/line0", "port0:1", "port", "ai0", ""])
+def test_real_digital_pattern_rejects_non_port_channel(bad_channel):
+    # Allowlist (^port\d+$): a line-level channel belongs to DigitalIO, not
+    # DigitalPattern; this fails at open() before the NI import.
+    dp = _real("PXI1Slot6").build("DigitalPattern", bad_channel)
+    with pytest.raises(ConfigError, match="single 'portN'"):
+        dp.open()
+
+
+def test_real_digital_pattern_open_without_ni_raises_clear_error():
+    dp = _real("PXI1Slot6").build("DigitalPattern", "port0")
+    with pytest.raises(ModuleNotFoundError):
+        dp.open()
+    assert dp.is_open is False
+
+
+def test_real_digital_pattern_rejects_oversized_word_without_hardware():
+    dp = _real("PXI1Slot6").build("DigitalPattern", "port0", num_lines=4)
+    dp._is_open = True  # bypass open() — no NI driver on this machine
+    with pytest.raises(ValueError, match="does not fit in 4 lines"):
+        dp.write_pattern([16], clock_hz=1000.0)
 
 
 def test_real_backend_requires_resource():

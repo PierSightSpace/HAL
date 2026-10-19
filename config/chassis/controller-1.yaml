@@ -1,0 +1,103 @@
+# Bench configuration for chassis "controller-1" (as wired on 2026-08-11).
+#
+# One of several chassis configs sharing this repo (see config/chassis/README.md).
+# Select this file on its controller via:
+#   PXI_HAL_BENCH_CONFIG=config/chassis/controller-1.yaml
+# No code changes are needed to add or edit a chassis — only this file.
+#
+# Reflects the cards physically present and enumerated in NI MAX:
+#   - PXI-6509 digital I/O  -> real,  NI MAX resource "PXI2Slot2"
+#   - PXI-5412 waveform gen -> real,  NI MAX resource "Dev3" (physically slot 3)
+#   - PXIe-6323 analog I/O  -> real,  NI MAX resource "PXI2Slot4_2"
+# Cards not yet connected stay on the simulated backend so the bench still builds
+# and runs end-to-end. Bring one online later by connecting it, setting its real
+# NI MAX resource name here, and flipping `backend: simulated` -> `backend: real`.
+#
+# Verified by the hardware smoke tests (tests/hw/):
+#   - 5412 sine generation .......... PASS (Dev3, 2026-08-11)
+#   - 6509 drive + read paths ....... PASS (PXI2Slot2, 2026-08-11)
+#   - 6323 analog input ............. PASS (PXI2Slot4_2, 2026-08-11)
+#   - 6509 electrical loopback ...... PENDING (needs breakout + P0.0<->P1.0 jumper)
+
+cards:
+  PXI6509:                  # static digital I/O (NI-DAQmx) — PRESENT
+    backend: real
+    resource: PXI2Slot2
+  PXI5412:                  # arbitrary waveform generation (NI-FGEN) — PRESENT
+    backend: real
+    resource: Dev3
+  PXI6323:                  # analog I/O + counters (NI-DAQmx) — PRESENT
+    backend: real
+    resource: PXI2Slot4_2
+  PXI6739:                  # high-channel-count analog output (NI-DAQmx) — PRESENT, resource TBD
+    backend: simulated      # flip to real once confirmed in NI MAX; resource below is a placeholder
+    resource: PXI1Slot5
+  PXI8431:                  # UART / RS-232 / RS-485 (NI-VISA) — not connected
+    backend: simulated
+    resource: ASRL1::INSTR
+  PXI6537:                  # high-speed digital pattern (NI-DAQmx) — PRESENT, resource TBD
+    backend: simulated      # flip to real once confirmed in NI MAX; resource below is a placeholder
+    resource: PXI1Slot6
+
+signals:
+  # --- PXI-6509 static digital I/O (REAL) ---
+  # port0/line0 and port1/line0 are the lines exercised by the hw smoke tests.
+  DUT_RESET:
+    card: PXI6509
+    capability: DigitalIO
+    channel: port0/line0
+    direction: output
+  STATUS_IN:
+    card: PXI6509
+    capability: DigitalIO
+    channel: port1/line0
+    direction: input
+
+  # --- PXI-5412 waveform generation (REAL) ---
+  STIMULUS:
+    card: PXI5412
+    capability: WaveformGenerator
+    channel: "0"
+
+  # --- PXI-6323 analog input / output / counter (REAL — PXI2Slot4_2) ---
+  VBAT_SENSE:
+    card: PXI6323
+    capability: AnalogInput
+    channel: ai0
+    terminal_config: rse              # single-ended vs AI GND — must match wiring
+    input_min: 0.0                    # ADC range in volts (distinct from limits)
+    input_max: 5.0
+    scale: {gain: 2.0, offset: 0.0}   # half-scale divider -> ×2 in engineering units
+    limits: {min: 3.0, max: 3.6}      # engineering-unit pass/fail window
+  DAC_OUT:
+    card: PXI6323
+    capability: AnalogOutput
+    channel: ao0
+    limits: {min: 0.0, max: 5.0}      # enforced on write to protect the DUT
+  CLK_COUNT:
+    card: PXI6323
+    capability: Counter
+    channel: ctr0
+    edge: rising
+
+  # --- PXI-6739 high-channel-count analog output (SIMULATED — card not connected) ---
+  AUX_DAC:
+    card: PXI6739
+    capability: AnalogOutput
+    channel: ao0
+    limits: {min: -10.0, max: 10.0}
+
+  # --- PXI-8431 serial communication (SIMULATED — card not connected) ---
+  DUT_UART:
+    card: PXI8431
+    capability: SerialBus
+    channel: "0"
+    baud: 115200
+    mode: rs232
+
+  # --- PXI-6537 clocked digital pattern (SIMULATED — card not connected) ---
+  PATTERN_BUS:
+    card: PXI6537
+    capability: DigitalPattern
+    channel: port0
+    num_lines: 8

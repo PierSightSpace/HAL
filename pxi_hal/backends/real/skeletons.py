@@ -1,21 +1,18 @@
 """Skeleton real adapters — not yet implemented.
 
-Implemented so far: DigitalIO (PXI-6509), WaveformGenerator (PXI-5412), and
-AnalogInput (PXI-6323) — each in its own module. The capabilities here are still
+Implemented so far: DigitalIO (PXI-6509), WaveformGenerator (PXI-5412),
+AnalogInput (PXI-6323), AnalogOutput (PXI-6323/PXI-6739), and DigitalPattern
+(PXI-6537) — each in its own module. The capabilities here are still
 skeletons: they construct fine (so a mixed real/simulated bench builds on a
-machine with no NI software), but raise a clear NotImplementedError when opened,
-naming the capability/resource/channel. Each graduates into its own module (like
-real/digital_io.py) when implemented against its card. NI drivers are never
-imported here.
+machine with no NI software), but raise a clear NotImplementedError when
+opened, naming the capability/resource/channel. Each graduates into its own
+module (like real/digital_io.py) when implemented against its card. NI drivers
+are never imported here.
 """
 
 from __future__ import annotations
 
-from typing import Sequence
-
-from pxi_hal.capabilities.analog_output import AnalogOutput
 from pxi_hal.capabilities.counter import Counter
-from pxi_hal.capabilities.digital_pattern import DigitalPattern
 from pxi_hal.capabilities.serial_bus import SerialBus
 
 
@@ -24,24 +21,6 @@ def _todo(capability: str, resource: str, channel) -> NotImplementedError:
         f"real {capability} adapter is not implemented yet "
         f"(resource={resource!r}, channel={channel!r})"
     )
-
-
-class RealAnalogOutput(AnalogOutput):
-    def __init__(self, *, resource, channel, scale=None, limits=None):
-        super().__init__(channel=channel, scale=scale, limits=limits)
-        self._resource = resource
-
-    def _open(self):
-        raise _todo("AnalogOutput", self._resource, self.channel)
-
-    def _close(self):
-        pass
-
-    def write(self, value: float) -> None:
-        raise _todo("AnalogOutput", self._resource, self.channel)
-
-    def write_many(self, values: Sequence[float], sample_rate: float | None = None) -> None:
-        raise _todo("AnalogOutput", self._resource, self.channel)
 
 
 class RealCounter(Counter):
@@ -88,21 +67,3 @@ class RealSerialBus(SerialBus):
 
     def query(self, command) -> bytes:
         raise _todo("SerialBus", self._resource, self._visa_channel)
-
-
-class RealDigitalPattern(DigitalPattern):
-    def __init__(self, *, resource, channel, num_lines=8):
-        super().__init__(channel=channel, num_lines=num_lines)
-        self._resource = resource
-
-    def _open(self):
-        raise _todo("DigitalPattern", self._resource, self.channel)
-
-    def _close(self):
-        pass
-
-    def write_pattern(self, samples: Sequence[int], clock_hz: float) -> None:
-        raise _todo("DigitalPattern", self._resource, self.channel)
-
-    def acquire_pattern(self, num_samples: int, clock_hz: float) -> list[int]:
-        raise _todo("DigitalPattern", self._resource, self.channel)

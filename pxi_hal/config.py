@@ -21,6 +21,7 @@ deep in a test.
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -31,6 +32,12 @@ from pxi_hal.errors import ConfigError
 
 _VALID_BACKENDS = ("simulated", "real")
 _SIGNAL_REQUIRED = ("card", "capability", "channel")
+
+# One repo, many chassis: each physical controller sets this env var to the path
+# of *its own* config/chassis/<name>.yaml (different slot/resource names per
+# chassis), so the same checkout and the same code run unmodified everywhere —
+# only the active env var differs per machine.
+BENCH_CONFIG_ENV = "PXI_HAL_BENCH_CONFIG"
 
 
 @dataclass(frozen=True)
@@ -65,6 +72,24 @@ def load_config(path: str | Path) -> BenchConfig:
     except yaml.YAMLError as exc:
         raise ConfigError(f"invalid YAML in {path}: {exc}") from exc
     return parse_config(raw, source=str(path))
+
+
+def load_config_from_env(env_var: str = BENCH_CONFIG_ENV) -> BenchConfig:
+    """Load the active chassis's bench config from an env var holding its path.
+
+    This is the per-machine selector: each of the N controllers sharing this repo
+    sets ``env_var`` (default ``PXI_HAL_BENCH_CONFIG``) to its own
+    ``config/chassis/<name>.yaml`` — e.g. in PowerShell,
+    ``$env:PXI_HAL_BENCH_CONFIG = "config/chassis/lab-a.yaml"``. No code or
+    tracked file needs to change to add, move, or reconfigure a chassis.
+    """
+    path = os.environ.get(env_var)
+    if not path:
+        raise ConfigError(
+            f"{env_var} is not set; point it at this machine's chassis config, "
+            f"e.g. config/chassis/<name>.yaml (see config/chassis/README.md)"
+        )
+    return load_config(path)
 
 
 def parse_config(raw: Any, source: str = "<dict>") -> BenchConfig:

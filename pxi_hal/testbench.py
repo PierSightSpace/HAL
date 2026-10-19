@@ -10,6 +10,14 @@ Use as a context manager to guarantee shutdown even if a test body raises:
 
     with TestBench("config/bench_example.yaml") as bench:
         bench["DUT_RESET"].set_high()
+
+On a real controller, build from the active chassis's config instead of a fixed
+path — see ``config/chassis/README.md`` for the one env var that selects it per
+machine, with no code change required:
+
+    from pxi_hal.config import load_config_from_env
+    with TestBench(load_config_from_env()) as bench:
+        bench["DUT_RESET"].set_high()
 """
 
 from __future__ import annotations
