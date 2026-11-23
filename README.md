@@ -55,8 +55,14 @@ pxi_hal/
   backends/       simulated/ (scriptable mocks) and real/ (driver adapters)
   config.py       two-tier config: cards inventory + logical-signal map
   factory.py      per-card backend selection
-  testbench.py    manager: start() / stop() / bench["LOGICAL_NAME"]
+  testbench.py    manager: start() / stop() / bench["LOGICAL_NAME"]; drives outputs safe
+  bridge/         TCP service exposing a chassis to the HIL API (lease, safe states)
 ```
+
+Every output signal declares a `safe:` value in config. `TestBench` drives it
+there at start-up and stop. The bridge service also drives it there on lease
+lapse, disconnect and exit. See [`docs/bridge-protocol.md`](docs/bridge-protocol.md)
+and [`DEPLOYMENT.md`](DEPLOYMENT.md#6-bridge-service-hil-api--this-chassis).
 
 See `docs/ideas/pxi-hal.md` for the design rationale and `tasks/plan.md` for the
 implementation plan.

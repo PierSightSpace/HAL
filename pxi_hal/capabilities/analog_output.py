@@ -14,17 +14,47 @@ from typing import Sequence
 
 from pxi_hal.capabilities.resource import Resource
 from pxi_hal.capabilities.scaling import Limits, Scale
-from pxi_hal.errors import LimitError
+from pxi_hal.errors import ConfigError, LimitError
 
 
 class AnalogOutput(Resource):
     def __init__(self, *, channel: str | None = None,
                  scale: "Scale | dict | None" = None,
-                 limits: "Limits | dict | list | None" = None) -> None:
+                 limits: "Limits | dict | list | None" = None,
+                 safe: float | None = None) -> None:
         super().__init__()
         self._channel = channel
         self._scale = Scale.coerce(scale)
         self._limits = Limits.coerce(limits)
+        # Safe value (engineering units): driven at TestBench start/stop and on
+        # any bridge fault. Must itself satisfy the limits — a safe value that the
+        # limit check would reject could never be applied. Optional here; config
+        # parsing makes it mandatory for every configured output.
+        if safe is None:
+            self._safe: float | None = None
+        else:
+            if isinstance(safe, bool):
+                raise ConfigError(f"AnalogOutput {channel!r} safe value must be a number")
+            try:
+                self._safe = self._check_value(safe)
+            except (LimitError, TypeError, ValueError) as exc:
+                raise ConfigError(f"AnalogOutput {channel!r} safe value invalid: {exc}") from None
+
+    @property
+    def safe(self) -> float | None:
+        """Configured safe value (engineering units), or None."""
+        return self._safe
+
+    def drive_safe(self) -> None:
+        """Drive the output to its safe value (no-op when closed)."""
+        if not self.is_open:
+            return
+        if self._safe is None:
+            raise ConfigError(
+                f"AnalogOutput {self._channel!r} has no 'safe' value; refusing to "
+                f"guess a safe voltage"
+            )
+        self.write(self._safe)
 
     @property
     def channel(self) -> str | None:

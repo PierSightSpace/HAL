@@ -29,10 +29,10 @@ from pxi_hal.errors import ConfigError, UnknownCapabilityError
 # Canonical per-capability config options accepted by the REAL adapters. The
 # simulated backend accepts these plus test-only conveniences (constant, loopback).
 _HARDWARE_OPTIONS: dict[str, set[str]] = {
-    "DigitalIO": {"direction"},
+    "DigitalIO": {"direction", "safe"},
     "WaveformGenerator": set(),
     "AnalogInput": {"scale", "limits", "terminal_config", "input_min", "input_max"},
-    "AnalogOutput": {"scale", "limits"},
+    "AnalogOutput": {"scale", "limits", "safe"},
     "Counter": {"edge", "mode"},
     "SerialBus": {"baud", "mode", "data_bits", "stop_bits", "parity", "encoding"},
     "DigitalPattern": {"num_lines"},

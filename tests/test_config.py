@@ -16,6 +16,7 @@ VALID = {
             "capability": "DigitalIO",
             "channel": "port0/line3",
             "direction": "output",
+            "safe": "low",
         }
     },
 }
@@ -29,7 +30,7 @@ def test_parse_valid_config():
     assert sig.card == "PXI6509"
     assert sig.capability == "DigitalIO"
     assert sig.channel == "port0/line3"
-    assert sig.options == {"direction": "output"}  # extras land in options
+    assert sig.options == {"direction": "output", "safe": "low"}  # extras land in options
 
 
 def test_top_level_must_be_mapping():

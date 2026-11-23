@@ -12,7 +12,14 @@ signals:                     # logical name -> physical channel + metadata
     capability: DigitalIO
     channel: port0/line3
     direction: output        # everything past card/capability/channel -> options
+    safe: low                # REQUIRED for every output: its safe value
 ```
+
+Every output signal — ``AnalogOutput``, and ``DigitalIO`` with direction
+``output`` (the default) — must declare ``safe``: the value it is driven to at
+``TestBench.start()``, before ``stop()`` releases it, and by the bridge service on
+any fault. A missing ``safe`` is a ``ConfigError``: the HAL refuses to guess what
+is safe for a wire it knows nothing about (e.g. an active-low reset).
 
 Validation fails loudly with a message that names the offending card/signal, so a
 wiring or typo error surfaces at ``start()`` rather than as a confusing failure
@@ -62,6 +69,24 @@ class BenchConfig:
     signals: dict[str, SignalSpec]
 
 
+# Capabilities whose configured signals drive a held value and therefore need an
+# explicit ``safe`` value. (WaveformGenerator also drives, but its safe state —
+# stopped, output disabled — needs no configuration; DigitalPattern holds no
+# level between patterns.) DigitalIO counts only when its direction is output,
+# which is also its default.
+_SAFE_VALUE_CAPABILITIES = ("AnalogOutput", "DigitalIO")
+
+
+def is_output_signal(capability: str, options: dict[str, Any]) -> bool:
+    """True if a signal with this capability/options drives a held value and so
+    must have a ``safe`` value in config."""
+    if capability not in _SAFE_VALUE_CAPABILITIES:
+        return False
+    if capability == "DigitalIO":
+        return str(options.get("direction", "output")).lower() == "output"
+    return True
+
+
 def load_config(path: str | Path) -> BenchConfig:
     """Load and validate a bench config from a YAML file."""
     path = Path(path)
@@ -72,6 +97,16 @@ def load_config(path: str | Path) -> BenchConfig:
     except yaml.YAMLError as exc:
         raise ConfigError(f"invalid YAML in {path}: {exc}") from exc
     return parse_config(raw, source=str(path))
+
+
+def force_simulated(config: BenchConfig) -> BenchConfig:
+    """Copy of ``config`` with every card on the simulated backend.
+
+    Lets a real chassis's signal map (names, limits, safe values) run anywhere,
+    with no NI software — e.g. to exercise the bridge service off-hardware."""
+    cards = {n: CardSpec(name=c.name, backend="simulated", resource=c.resource)
+             for n, c in config.cards.items()}
+    return BenchConfig(cards=cards, signals=dict(config.signals))
 
 
 def load_config_from_env(env_var: str = BENCH_CONFIG_ENV) -> BenchConfig:
@@ -185,6 +220,13 @@ def _parse_signals(
         bindings[binding] = name
 
         options = {k: v for k, v in spec.items() if k not in _SIGNAL_REQUIRED}
+        if is_output_signal(capability, options) and options.get("safe") is None:
+            raise ConfigError(
+                f"{source}: output signal '{name}' ({capability}) has no 'safe' "
+                f"value; every output must declare the value it is driven to at "
+                f"start-up, stop and on any fault (e.g. 'safe: 0.0' for an analog "
+                f"output, 'safe: low' for a digital line)"
+            )
         signals[name] = SignalSpec(
             name=name, card=card, capability=capability, channel=channel, options=options
         )

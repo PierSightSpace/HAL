@@ -18,6 +18,8 @@ def test_importing_pxi_hal_pulls_in_no_ni_driver():
 
     import pxi_hal  # noqa: F401
     import pxi_hal.backends.real  # noqa: F401  (must be safe even with no NI sw)
+    import pxi_hal.bridge.cli  # noqa: F401  (bridge service: protocol/core/server)
+    import pxi_hal.bridge.latency  # noqa: F401
 
     leaked = [m for m in _NI_MODULES if m in sys.modules]
     assert not leaked, f"NI driver(s) imported at import time: {leaked}"

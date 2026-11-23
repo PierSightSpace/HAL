@@ -36,11 +36,12 @@ def _check_options(capability: str, channel: str, options: dict, allowed: set[st
 
 
 def _build_digital_io(channel: str, **options: Any) -> Resource:
-    _check_options("DigitalIO", channel, options, {"direction", "initial"})
+    _check_options("DigitalIO", channel, options, {"direction", "initial", "safe"})
     return SimulatedDigitalIO(
         channel=channel,
         direction=options.get("direction", "output"),
         initial=options.get("initial", 0),
+        safe=options.get("safe"),
     )
 
 
@@ -65,9 +66,10 @@ def _build_analog_input(channel: str, **options: Any) -> Resource:
 
 
 def _build_analog_output(channel: str, **options: Any) -> Resource:
-    _check_options("AnalogOutput", channel, options, {"scale", "limits"})
+    _check_options("AnalogOutput", channel, options, {"scale", "limits", "safe"})
     return SimulatedAnalogOutput(
-        channel=channel, scale=options.get("scale"), limits=options.get("limits")
+        channel=channel, scale=options.get("scale"), limits=options.get("limits"),
+        safe=options.get("safe"),
     )
 
 

@@ -75,6 +75,22 @@ class Resource(ABC):
                 f"{type(self).__name__} is not open; start the TestBench first"
             )
 
+    def drive_safe(self) -> None:
+        """Drive this resource to its configured safe state.
+
+        Called by :class:`~pxi_hal.testbench.TestBench` right after ``open()``,
+        before ``close()``, and by the bridge service on lease lapse, disconnect,
+        disarm and exit. The default is a no-op: a resource that drives nothing
+        (an input, a bus) has no safe state to apply. Output capabilities
+        override this; each defines what "safe" means for it:
+
+        - ``DigitalIO`` output  -> its configured ``safe`` logic level (held)
+        - ``AnalogOutput``      -> its configured ``safe`` value (held)
+        - ``WaveformGenerator`` -> generation stopped, output disabled
+        - ``DigitalPattern``    -> idle (no generation in progress; see its docs)
+
+        Must only be called on an open resource; it is a no-op when closed."""
+
     @abstractmethod
     def _open(self) -> None:
         """Acquire the driver task/session/resource. Implemented by subclasses."""

@@ -69,6 +69,11 @@ class WaveformGenerator(Resource):
         """Stop generation and disable the output (safe idle = output disabled,
         no signal driven)."""
 
+    def drive_safe(self) -> None:
+        """Safe state for a generator = stopped, output disabled. Needs no config."""
+        if self.is_open:
+            self.stop()
+
     def generate_sine(self, frequency: float, amplitude: float,
                       offset: float = 0.0) -> None:
         self.generate_standard(Waveform.SINE, frequency, amplitude, offset)

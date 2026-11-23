@@ -62,8 +62,9 @@ thin wrappers over them.)
 ```
 pytest
 ```
-All simulated tests should pass (121 at time of writing; 3 `hw` tests skip
-automatically when run without the cards/driver). A green run here proves the code
+All simulated tests should pass (196 at time of writing, including the bridge
+service tests over localhost TCP; the `hw` tests skip automatically when run
+without the cards/driver). A green run here proves the code
 and install are intact **before** you touch hardware.
 
 ## 5. Bring up real hardware
@@ -74,7 +75,9 @@ everything machine-specific lives in one YAML file per chassis under
 
 1. Create (or edit) `config/chassis/<name>.yaml` for this chassis — copy
    `config/bench_example.yaml` if it's new. Set the cards you have to
-   `backend: real` and give each the NI MAX `resource` name. Cards not yet
+   `backend: real` and give each the NI MAX `resource` name. Every output
+   signal needs a `safe:` value (e.g. `safe: 0.0`, `safe: low`); a config with an
+   output lacking one is rejected at load. Cards not yet
    present stay `backend: simulated` — you can run a mixed bench. For
    AnalogInput, also set `terminal_config` to match your wiring (`rse` for
    single-ended, `differential` for differential) and the input voltage range.
@@ -98,9 +101,10 @@ everything machine-specific lives in one YAML file per chassis under
 | Capability | Card | Real adapter |
 |------------|------|--------------|
 | DigitalIO | PXI-6509 | implemented (HW-PENDING) |
+| DigitalIO (static held lines) | PXIe-6537 | same adapter, configured on `desktop-13aeuh7` (HW-PENDING; no hw test yet) |
 | WaveformGenerator | PXI-5412 | implemented (HW-PENDING) |
 | AnalogInput | PXI-6323 | implemented (HW-PENDING) |
-| AnalogOutput | PXI-6323 / 6739 | implemented (HW-PENDING) |
+| AnalogOutput | PXI-6323 / 6739 | implemented (HW-PENDING; no 6739 hw test yet) |
 | DigitalPattern | PXI-6537 | implemented (HW-PENDING) |
 | Counter | PXI-6323 | skeleton (raises until implemented) |
 | SerialBus | PXI-8431 | skeleton |
@@ -124,3 +128,82 @@ builds) but raise `NotImplementedError` on open until implemented against the ca
 - A `pytest -m hw` test skips with "is not backend:real in the active chassis
   config" → that card is either not in `config/chassis/<name>.yaml` yet, or
   still `backend: simulated` there — not a code problem.
+
+## 6. Bridge service (HIL API → this chassis)
+
+The bridge exposes this chassis's signals to the HIL API client on the laptop
+over TCP. Protocol: [`docs/bridge-protocol.md`](docs/bridge-protocol.md). What
+the pins do when software can't help (kill, power loss):
+[`docs/card-behaviour.md`](docs/card-behaviour.md). Nothing here connects to the
+OBC.
+
+### Network
+
+A dedicated private link (direct cable or isolated switch) between laptop and
+controller, static addresses. Suggested:
+
+| Host | Address |
+|------|---------|
+| PXI controller (bridge binds here) | `192.168.50.2/24` |
+| Laptop (only allowed peer) | `192.168.50.1/24` |
+
+Set the controller's address on the link's NIC (Settings → Network → the
+adapter → IP assignment: Manual), no gateway. Do not bind the bridge to
+`0.0.0.0`.
+
+### Windows Firewall
+
+Allow inbound TCP on the bridge port **only** from the laptop's address, and
+only on the private link (run in an elevated PowerShell):
+
+```powershell
+New-NetFirewallRule -DisplayName "pxi_hal bridge (HIL laptop)" `
+  -Direction Inbound -Protocol TCP -LocalPort 50100 `
+  -LocalAddress 192.168.50.2 -RemoteAddress 192.168.50.1 `
+  -Action Allow -Profile Any
+```
+
+The bridge also enforces its own `--allow` list, so either layer alone refuses
+other peers. To remove the rule: `Remove-NetFirewallRule -DisplayName "pxi_hal bridge (HIL laptop)"`.
+
+### Run
+
+```powershell
+.venv\Scripts\activate
+python -m pxi_hal.bridge --config config/chassis/desktop-13aeuh7.yaml `
+  --bind 192.168.50.2 --port 50100 --allow 192.168.50.1 `
+  --lease-default 0.5 --lease-max 5.0
+```
+
+(`--config` defaults to `$env:PXI_HAL_BENCH_CONFIG`. `pxi-hal-bridge` is the
+same command once installed with `pip install -e .`.)
+
+- Start-up opens every configured signal and drives each output to its `safe`
+  value before listening.
+- Stop with **Ctrl+C** (or Ctrl+Break). Every output is driven safe, then the
+  cards are released. Closing the console window also takes this path.
+- The event log (the controller half of a run's evidence) goes to
+  `logs/bridge-events-<UTC>.jsonl` (`--event-log` to override; `logs/` is
+  git-ignored).
+- `--simulate` forces every card simulated: no hardware is touched. Use it to
+  try the service or the laptop client without the bench.
+
+### Check it
+
+From the laptop (or locally with `--bind 127.0.0.1`):
+
+```powershell
+python -m pxi_hal.bridge.latency --host 192.168.50.2 --port 50100 --signal AO_00 --values 0 1 -n 1000
+```
+
+This prints round-trip, controller-side and driver-write timing (median / p99 / max).
+
+### Verified vs not (2026-11-23)
+
+| Item | State |
+|------|-------|
+| Protocol, lease, disconnect, limits, busy, exit, event log | Verified by tests over localhost TCP, **simulated backend** |
+| Service overhead on this controller | Measured, simulated backend (`docs/card-behaviour.md`) |
+| 6739 / 6537 driven through the bridge | **Not run.** Needs Python 3.13 + `nidaqmx` here, then `pytest -m hw` |
+| Pin behaviour after close / kill / power cycle; watchdog | **Not measured** (`docs/card-behaviour.md`) |
+| Over the private link from the laptop | **Not run** |

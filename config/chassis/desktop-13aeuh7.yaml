@@ -1,0 +1,108 @@
+# Bench configuration for the chassis on controller "DESKTOP-13AEUH7".
+#
+# One of several chassis configs sharing this repo (see config/chassis/README.md).
+# Select this file on its controller via:
+#   $env:PXI_HAL_BENCH_CONFIG = "config/chassis/desktop-13aeuh7.yaml"
+# No code changes are needed to add or edit a chassis — only this file.
+#
+# Inventory, enumerated 2026-11-23 through the NI-DAQmx C API
+# (DAQmxGetSysDevNames; NI-DAQmx 26.8) and Windows PnP — all NI devices present:
+#   NI MAX name   Product     PXI chassis/slot  Serial      Notes
+#   PXI2Slot2_2   PXIe-6739   2 / 2             0x2A0DD5D   64 AO, ±10 V range
+#   PXI2Slot9     PXIe-6537   2 / 9             0x2921251   32 DIO, ports 0-3 x 8 lines
+#   (PCI-GPIB, NI-488.2 — not a pxi_hal card; not used)
+# No NI-FGEN or NI-VISA (serial) instruments are present. Cards that exist on
+# other chassis (6509, 5412, 6323, 8431) are deliberately absent from this file.
+# Re-check against NI MAX before trusting this list.
+#
+# STATUS: both cards are `backend: real` but their adapters are HW-PENDING on
+# this chassis — no `pytest -m hw` test has run here yet, and nothing has been
+# measured with a meter (see docs/card-behaviour.md). Until then, treat every
+# electrical claim below as unverified.
+#
+# Signal names are GENERIC PLACEHOLDERS, tied to the channel, not to any
+# spacecraft function. They are renamed once Electrical/FSW sign off on the pin
+# map. Nothing here connects to the OBC or flight hardware.
+#
+# Every output declares `safe:` — the value it is driven to at start-up, stop,
+# lease lapse, client disconnect and service exit.
+
+cards:
+  PXI6739:                  # PXIe-6739, 64-ch analog output (NI-DAQmx) — PRESENT
+    backend: real
+    resource: PXI2Slot2_2
+  PXI6537:                  # PXIe-6537, 32-line high-speed digital I/O (NI-DAQmx) — PRESENT
+    backend: real
+    resource: PXI2Slot9
+
+signals:
+  # --- PXIe-6739 analog outputs -------------------------------------------
+  # Card range is ±10 V; limits are narrowed to 0-5 V as a conservative bench
+  # default until a real load's range is agreed. Safe = 0 V.
+  AO_00:
+    card: PXI6739
+    capability: AnalogOutput
+    channel: ao0
+    limits: {min: 0.0, max: 5.0}
+    safe: 0.0
+  AO_01:
+    card: PXI6739
+    capability: AnalogOutput
+    channel: ao1
+    limits: {min: 0.0, max: 5.0}
+    safe: 0.0
+  AO_02:
+    card: PXI6739
+    capability: AnalogOutput
+    channel: ao2
+    limits: {min: 0.0, max: 5.0}
+    safe: 0.0
+  AO_03:
+    card: PXI6739
+    capability: AnalogOutput
+    channel: ao3
+    limits: {min: 0.0, max: 5.0}
+    safe: 0.0
+
+  # --- PXIe-6537 static (software-timed) digital lines ---------------------
+  # Held levels: DigitalIO keeps its DAQmx task open for as long as the bench or
+  # bridge runs, so a level stays put between writes (brief item 4). Whether the
+  # 6537 keeps the level / tri-states after the task closes is UNMEASURED.
+  # Port 0 = outputs (safe low), port 1 = inputs. A future loopback wires
+  # port0/lineN -> port1/lineN on the breakout (output to input, same card).
+  # No DigitalPattern signal is configured on this card: a clocked pattern task
+  # and static line tasks on the same lines would conflict.
+  DIO_OUT_00:
+    card: PXI6537
+    capability: DigitalIO
+    channel: port0/line0
+    direction: output
+    safe: low
+  DIO_OUT_01:
+    card: PXI6537
+    capability: DigitalIO
+    channel: port0/line1
+    direction: output
+    safe: low
+  DIO_OUT_02:
+    card: PXI6537
+    capability: DigitalIO
+    channel: port0/line2
+    direction: output
+    safe: low
+  DIO_OUT_03:
+    card: PXI6537
+    capability: DigitalIO
+    channel: port0/line3
+    direction: output
+    safe: low
+  DIO_IN_00:
+    card: PXI6537
+    capability: DigitalIO
+    channel: port1/line0
+    direction: input
+  DIO_IN_01:
+    card: PXI6537
+    capability: DigitalIO
+    channel: port1/line1
+    direction: input

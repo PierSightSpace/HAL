@@ -1,4 +1,11 @@
-"""Real DigitalIO adapter for NI PXI-6509 via NI-DAQmx.
+"""Real DigitalIO adapter (static, software-timed lines) via NI-DAQmx.
+
+Used for the PXI-6509 and for static lines on the PXI-6537 (and any DAQmx card
+with on-demand digital lines). Because the task stays open for the resource's
+lifetime, an output line keeps its driven level for as long as the TestBench
+(or the bridge service) runs — this is how a *held* level such as "SA1
+deployed" is produced. What the pin does after close is card behaviour, to be
+measured (docs/card-behaviour.md).
 
 Status: code-complete, HW-PENDING. Cannot be executed without the card + the
 NI-DAQmx runtime installed; validate with tests/hw/ on the PXI machine before
@@ -21,8 +28,9 @@ from pxi_hal.errors import ConfigError, DirectionError
 
 class RealDigitalIO(DigitalIO):
     def __init__(self, *, resource: str, channel: str,
-                 direction: "Direction | str" = Direction.OUTPUT) -> None:
-        super().__init__(channel=channel, direction=direction)
+                 direction: "Direction | str" = Direction.OUTPUT,
+                 safe: object = None) -> None:
+        super().__init__(channel=channel, direction=direction, safe=safe)
         self._resource = resource
         self._task = None       # nidaqmx.Task, created on open
         self._last_written = 0  # software shadow for output readback

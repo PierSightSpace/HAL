@@ -100,8 +100,10 @@ def test_F4_duplicate_channel_binding_rejected():
     bad = {
         "cards": {"C": {"backend": "simulated"}},
         "signals": {
-            "A": {"card": "C", "capability": "DigitalIO", "channel": "port0/line0"},
-            "B": {"card": "C", "capability": "DigitalIO", "channel": "port0/line0"},
+            "A": {"card": "C", "capability": "DigitalIO", "channel": "port0/line0",
+                  "safe": "low"},
+            "B": {"card": "C", "capability": "DigitalIO", "channel": "port0/line0",
+                  "safe": "low"},
         },
     }
     with pytest.raises(ConfigError, match="both map to"):
@@ -130,7 +132,8 @@ def test_F6_set_next_read_rejects_impossible_values():
 def test_F7_membership_independent_of_lifecycle():
     cfg = {
         "cards": {"C": {"backend": "simulated"}},
-        "signals": {"SIG": {"card": "C", "capability": "DigitalIO", "channel": "p0/l0"}},
+        "signals": {"SIG": {"card": "C", "capability": "DigitalIO", "channel": "p0/l0",
+                            "safe": "low"}},
     }
     tb = TestBench(parse_config(cfg))
     assert "SIG" in tb           # before start()

@@ -24,8 +24,9 @@ _AO_CHANNEL = re.compile(r"ao\d+")
 
 
 class RealAnalogOutput(AnalogOutput):
-    def __init__(self, *, resource: str, channel: str, scale=None, limits=None) -> None:
-        super().__init__(channel=channel, scale=scale, limits=limits)
+    def __init__(self, *, resource: str, channel: str, scale=None, limits=None,
+                 safe=None) -> None:
+        super().__init__(channel=channel, scale=scale, limits=limits, safe=safe)
         self._resource = resource
         self._task = None  # nidaqmx.Task, created on open
 

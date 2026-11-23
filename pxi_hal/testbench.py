@@ -1,10 +1,15 @@
 """TestBench — owns the lifecycle of the whole bench.
 
-``start()`` builds a backend per card, then builds and opens the capability for
-every logical signal, in config order. ``stop()`` closes everything in reverse
-order and is tolerant of individual close failures (one wedged resource cannot
-block the rest from shutting down). ``bench["LOGICAL_NAME"]`` returns the
+``start()`` builds a backend per card, then builds, opens and **drives to its
+safe state** the capability for every logical signal, in config order — an
+output is never left at an unknown value between open and first use.
+``stop()`` first drives every output safe, then closes everything, in reverse
+order, tolerant of individual failures (one wedged resource cannot block the
+rest from going safe or shutting down). ``bench["LOGICAL_NAME"]`` returns the
 capability bound to that signal.
+
+What "safe" means per capability is defined by ``Resource.drive_safe()``; output
+signals must declare a ``safe`` value in config (see ``pxi_hal.config``).
 
 Use as a context manager to guarantee shutdown even if a test body raises:
 
@@ -46,6 +51,11 @@ class TestBench:
     def started(self) -> bool:
         return self._started
 
+    @property
+    def config(self) -> BenchConfig:
+        """The validated bench config this TestBench was built from."""
+        return self._config
+
     def start(self) -> None:
         """Bring the whole bench online. Idempotent. If any resource fails to
         build or open, everything already opened is rolled back so a partial
@@ -66,12 +76,20 @@ class TestBench:
                 resources[sig_name] = resource
                 resource.open()
                 opened.append(resource)
+                # Safe before anything else touches it — and before the next
+                # signal is even opened.
+                resource.drive_safe()
         except Exception as exc:
             for resource in reversed(opened):
+                # rollback is best-effort; don't mask the original error
+                try:
+                    resource.drive_safe()
+                except Exception:
+                    _log.exception("error driving a resource safe during rollback")
                 try:
                     resource.close()
                 except Exception:
-                    pass  # rollback is best-effort; don't mask the original error
+                    pass
             # Stamp the offending signal onto the error while preserving its
             # type, so any bring-up failure (unknown capability, bad direction,
             # unknown option) tells the user exactly which signal to look at.
@@ -85,9 +103,26 @@ class TestBench:
         self._resources = resources
         self._started = True
 
+    def drive_all_safe(self) -> dict[str, Exception]:
+        """Drive every open resource to its safe state, in reverse config order,
+        continuing past individual failures.
+
+        Returns ``{signal_name: exception}`` for each resource that failed (empty
+        when all went safe). Failures are also logged. Safe to call when the
+        bench is not started (returns ``{}``)."""
+        failures: dict[str, Exception] = {}
+        for name, resource in reversed(list(self._resources.items())):
+            try:
+                resource.drive_safe()
+            except Exception as exc:
+                failures[name] = exc
+                _log.exception("error driving signal %r to its safe state", name)
+        return failures
+
     def stop(self) -> None:
-        """Tear the whole bench down in reverse order. Tolerant of individual
-        close failures. Idempotent."""
+        """Drive every output safe, then tear the whole bench down in reverse
+        order. Tolerant of individual safe/close failures. Idempotent."""
+        self.drive_all_safe()
         for name, resource in reversed(list(self._resources.items())):
             try:
                 resource.close()

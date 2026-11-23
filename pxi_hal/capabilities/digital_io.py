@@ -12,7 +12,29 @@ from abc import abstractmethod
 from enum import Enum
 
 from pxi_hal.capabilities.resource import Resource
-from pxi_hal.errors import DirectionError
+from pxi_hal.errors import ConfigError, DirectionError
+
+
+def coerce_level(state: object) -> int:
+    """Normalize a line state to 0/1, rejecting impossible values.
+
+    Accepts only bool, the ints 0/1, or 'high'/'low' (case-insensitive).
+    Anything else (2, -1, [1], objects) raises ValueError — no caller may name a
+    line state that real hardware could never produce."""
+    if isinstance(state, bool):
+        return int(state)
+    if isinstance(state, str):
+        s = state.lower()
+        if s == "high":
+            return 1
+        if s == "low":
+            return 0
+        raise ValueError(f"invalid state {state!r}; expected 'high' or 'low'")
+    if isinstance(state, int) and state in (0, 1):
+        return state
+    raise ValueError(
+        f"invalid digital state {state!r}; expected 0, 1, bool, 'high', or 'low'"
+    )
 
 
 class Direction(Enum):
@@ -43,10 +65,26 @@ class DigitalIO(Resource):
     """
 
     def __init__(self, *, channel: str | None = None,
-                 direction: "Direction | str" = Direction.OUTPUT) -> None:
+                 direction: "Direction | str" = Direction.OUTPUT,
+                 safe: object = None) -> None:
         super().__init__()
         self._channel = channel
         self._direction = Direction.coerce(direction)
+        # Safe level for an OUTPUT line: driven at TestBench start/stop and on any
+        # bridge fault. Optional here (so a resource can be built standalone);
+        # config parsing makes it mandatory for every configured output.
+        if safe is None:
+            self._safe: int | None = None
+        else:
+            if self._direction is Direction.INPUT:
+                raise ConfigError(
+                    f"DigitalIO input {channel!r} cannot have a 'safe' value; "
+                    f"only outputs are driven"
+                )
+            try:
+                self._safe = coerce_level(safe)
+            except ValueError as exc:
+                raise ConfigError(f"DigitalIO {channel!r} safe value: {exc}") from None
 
     @property
     def channel(self) -> str | None:
@@ -55,6 +93,22 @@ class DigitalIO(Resource):
     @property
     def direction(self) -> Direction:
         return self._direction
+
+    @property
+    def safe(self) -> int | None:
+        """Configured safe level (0/1) for an output, or None."""
+        return self._safe
+
+    def drive_safe(self) -> None:
+        """Drive an output line to its safe level (no-op for inputs/closed)."""
+        if not self.is_open or self._direction is not Direction.OUTPUT:
+            return
+        if self._safe is None:
+            raise ConfigError(
+                f"DigitalIO output {self._channel!r} has no 'safe' value; refusing "
+                f"to guess a safe level"
+            )
+        self.set_state(bool(self._safe))
 
     def set_high(self) -> None:
         self.set_state(True)

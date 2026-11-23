@@ -249,7 +249,8 @@ _MIXED = {
     },
     "signals": {
         "DUT_RESET": {"card": "PXI6509", "capability": "DigitalIO",
-                      "channel": "port0/line3", "direction": "output"},
+                      "channel": "port0/line3", "direction": "output",
+                      "safe": "low"},
         "VBAT": {"card": "PXI6323", "capability": "AnalogInput", "channel": "ai0"},
     },
 }

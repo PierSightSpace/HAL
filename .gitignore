@@ -24,3 +24,6 @@ htmlcov/
 *.swp
 .DS_Store
 Thumbs.db
+
+# Bridge service event logs (per-run evidence; keep out of git)
+logs/

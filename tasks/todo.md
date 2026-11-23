@@ -33,3 +33,15 @@ Full detail, acceptance criteria, and verification steps live in `tasks/plan.md`
 - [x] **T3.3** Real `WaveformGenerator` for PXI-5412 (NI-FGEN) — full *(HW-PENDING: tests/hw/)*
 - [x] **T3.4** Mixed-backend integration test + Python wheel check (docs/ni-driver-support.md)
 - [ ] 🛑 **CHECKPOINT 3** — deliverable complete; hand off  *(awaiting review; 97 pass, 2 hw skipped)*
+
+## Bridge — HAL ↔ HIL (brief 2026-11-20; plan in `tasks/plan-bridge.md`)
+- [x] **B1** Chassis inventory → `config/chassis/desktop-13aeuh7.yaml` (6739 `PXI2Slot2_2`, 6537 `PXI2Slot9`)
+- [x] **B2** Safe values: mandatory `safe:` for outputs; TestBench safe at start/stop; `drive_all_safe()`
+- [ ] **B3** Card behaviour measured (close / kill / power cycle / write timing / watchdog) → `docs/card-behaviour.md`  *(not started: software-only round)*
+- [x] **B4a** Held 6537 levels via static `DigitalIO` (config-only)
+- [ ] **B4b** Show on the card that the level holds and goes safe  *(needs meter)*
+- [x] **B5** Bridge service + localhost TCP tests + simulated per-request timing
+- [ ] **B6** `pytest -m hw` for 6739 AO and held 6537 line  *(needs Python 3.13 + nidaqmx + meter)*
+- [ ] **B7** Edge timing on a card clock  *(needs a loopback-wired, hardware-clocked input)*
+- [x] **B8** Docs: `docs/bridge-protocol.md`, `docs/card-behaviour.md`, `DEPLOYMENT.md` §6
+- [ ] 🛑 **CHECKPOINT B** — user review of safe-value rule, protocol additions, chassis file

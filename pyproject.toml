@@ -24,6 +24,11 @@ dev = [
     "pytest>=8.0",
 ]
 
+[project.scripts]
+# Bridge service for the HIL API (docs/bridge-protocol.md). Same as
+# `python -m pxi_hal.bridge`.
+pxi-hal-bridge = "pxi_hal.bridge.cli:main"
+
 [tool.setuptools.packages.find]
 include = ["pxi_hal*", "dut*"]
 

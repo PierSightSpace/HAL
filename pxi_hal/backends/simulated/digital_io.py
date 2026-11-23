@@ -4,7 +4,11 @@ Behavior:
 - **reads** return scripted values first (queued via :meth:`set_next_read`), then
   fall back to the last level written (or the initial level).
 - **writes** are recorded so tests can assert on them
-  (:meth:`assert_sequence`, :meth:`assert_was_pulsed`).
+  (:meth:`assert_sequence`, :meth:`assert_was_pulsed`). ``writes`` holds only
+  caller-commanded writes; safe-state drives (TestBench start/stop, bridge
+  faults) are kept out of it so DUT sequences read naturally, but appear in
+  ``history`` as ``("safe", level)`` next to ``("write", level)`` entries.
+  ``level`` is the line's current (driven or initial) level.
 
 This lets a test author write real DUT-level logic now and verify it without
 hardware; when the 6509 arrives, the scripting lines are removed and the same
@@ -15,40 +19,24 @@ from __future__ import annotations
 
 from collections import deque
 
-from pxi_hal.capabilities.digital_io import DigitalIO, Direction
+from pxi_hal.capabilities.digital_io import DigitalIO, Direction, coerce_level
 from pxi_hal.errors import DirectionError
 
 
-def _norm(state: object) -> int:
-    """Normalize a line state to 0/1, rejecting impossible values.
-
-    Accepts only bool, the ints 0/1, or 'high'/'low'. Anything else (2, -1,
-    [1], objects) raises — the simulator must not let a test inject a line
-    state that real hardware could never produce."""
-    if isinstance(state, bool):
-        return int(state)
-    if isinstance(state, str):
-        s = state.lower()
-        if s == "high":
-            return 1
-        if s == "low":
-            return 0
-        raise ValueError(f"invalid state {state!r}; expected 'high' or 'low'")
-    if isinstance(state, int) and state in (0, 1):
-        return state
-    raise ValueError(
-        f"invalid digital state {state!r}; expected 0, 1, bool, 'high', or 'low'"
-    )
+# Kept as a module-level alias for backwards compatibility.
+_norm = coerce_level
 
 
 class SimulatedDigitalIO(DigitalIO):
     def __init__(self, *, channel: str | None = None,
                  direction: "Direction | str" = Direction.OUTPUT,
-                 initial: object = 0) -> None:
-        super().__init__(channel=channel, direction=direction)
+                 initial: object = 0, safe: object = None) -> None:
+        super().__init__(channel=channel, direction=direction, safe=safe)
         self._level = _norm(initial)
         self._scripted: deque[int] = deque()
-        self.writes: list[int] = []  # recorded write history (0/1)
+        self.writes: list[int] = []  # caller-commanded writes (0/1)
+        self.history: list[tuple[str, int]] = []  # ("write"|"safe", level), in order
+        self._driving_safe = False
 
     def _open(self) -> None:
         pass
@@ -61,7 +49,11 @@ class SimulatedDigitalIO(DigitalIO):
         if self.direction is Direction.INPUT:
             raise DirectionError(f"cannot drive input line {self.channel!r}")
         self._level = _norm(high)
-        self.writes.append(self._level)
+        if self._driving_safe:
+            self.history.append(("safe", self._level))
+        else:
+            self.writes.append(self._level)
+            self.history.append(("write", self._level))
 
     def read(self) -> int:
         self._require_open()
@@ -69,7 +61,19 @@ class SimulatedDigitalIO(DigitalIO):
             return self._scripted.popleft()
         return self._level
 
+    def drive_safe(self) -> None:
+        self._driving_safe = True
+        try:
+            super().drive_safe()
+        finally:
+            self._driving_safe = False
+
     # --- test scripting / assertion helpers (not part of the HAL contract) ---
+
+    @property
+    def level(self) -> int:
+        """Current line level (last driven, safe or commanded; else initial)."""
+        return self._level
 
     def set_next_read(self, *values: object) -> None:
         """Queue the value(s) the next read(s) will return."""

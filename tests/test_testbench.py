@@ -13,7 +13,7 @@ CFG = {
     "signals": {
         "DUT_RESET": {
             "card": "PXI6509", "capability": "DigitalIO",
-            "channel": "port0/line3", "direction": "output",
+            "channel": "port0/line3", "direction": "output", "safe": "low",
         },
         "STATUS_LED": {
             "card": "PXI6509", "capability": "DigitalIO",
@@ -96,7 +96,7 @@ def test_partial_start_rolls_back_and_leaves_bench_unusable():
         "signals": {
             "GOOD": {
                 "card": "C", "capability": "DigitalIO",
-                "channel": "p0/l0", "direction": "output",
+                "channel": "p0/l0", "direction": "output", "safe": "low",
             },
             # built after GOOD; unknown capability raises mid-start
             "BAD": {"card": "C", "capability": "Telepathy", "channel": "p0/l1"},

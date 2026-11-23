@@ -27,6 +27,18 @@ class DigitalPattern(Resource):
     def num_lines(self) -> int:
         return self._num_lines
 
+    def drive_safe(self) -> None:
+        """Safe state for a pattern port = idle: no generation in progress.
+
+        ``write_pattern`` is blocking and finite (it returns only after the last
+        sample), so whenever control is back in Python no pattern is running and
+        there is nothing to stop. This capability does NOT hold a level between
+        patterns; what the lines do after a finite pattern ends (hold the last
+        word, or tri-state) is card behaviour that must be measured — see
+        docs/card-behaviour.md. A level that must be held (e.g. "SA1 deployed")
+        belongs on a ``DigitalIO`` line, whose task stays open and which has a
+        configured safe level."""
+
     @abstractmethod
     def write_pattern(self, samples: Sequence[int], clock_hz: float) -> None:
         """Generate a sequence of digital sample words at ``clock_hz``."""

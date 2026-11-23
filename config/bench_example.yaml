@@ -4,6 +4,11 @@
 # To bring a card online on the real bench, change its `backend: simulated` to
 # `backend: real` and set `resource` to the NI resource name (from NI MAX, e.g.
 # "PXI1Slot2"). No code changes are required — cards can go real one at a time.
+#
+# Every OUTPUT signal (AnalogOutput, DigitalIO with direction: output) must have a
+# `safe:` value. TestBench drives it there right after opening the signal and
+# before closing it; the bridge service also drives it there on any fault. A
+# config with an output that lacks `safe:` is rejected at load time.
 
 cards:
   PXI6509:                  # static digital I/O (NI-DAQmx)
@@ -32,6 +37,7 @@ signals:
     capability: DigitalIO
     channel: port0/line3
     direction: output
+    safe: low                         # held in reset whenever the bench is idle/faulted
   STATUS_LED:
     card: PXI6509
     capability: DigitalIO
@@ -59,6 +65,7 @@ signals:
     capability: AnalogOutput
     channel: ao0
     limits: {min: 0.0, max: 5.0}      # enforced on write to protect the DUT
+    safe: 0.0                         # driven at start, stop and on any fault
   CLK_COUNT:
     card: PXI6323
     capability: Counter
@@ -71,6 +78,7 @@ signals:
     capability: AnalogOutput
     channel: ao0
     limits: {min: -10.0, max: 10.0}
+    safe: 0.0
 
   # --- PXI-8431 serial communication ---
   DUT_UART:
