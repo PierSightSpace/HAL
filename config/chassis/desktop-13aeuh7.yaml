@@ -37,31 +37,31 @@ cards:
 
 signals:
   # --- PXIe-6739 analog outputs -------------------------------------------
-  # Card range is ±10 V; limits are narrowed to 0-5 V as a conservative bench
+  # Card range is ±10 V; limits are narrowed to 0-3.3 V as a conservative bench
   # default until a real load's range is agreed. Safe = 0 V.
   AO_00:
     card: PXI6739
     capability: AnalogOutput
     channel: ao0
-    limits: {min: 0.0, max: 5.0}
+    limits: {min: 0.0, max: 3.3}
     safe: 0.0
   AO_01:
     card: PXI6739
     capability: AnalogOutput
     channel: ao1
-    limits: {min: 0.0, max: 5.0}
+    limits: {min: 0.0, max: 3.3}
     safe: 0.0
   AO_02:
     card: PXI6739
     capability: AnalogOutput
     channel: ao2
-    limits: {min: 0.0, max: 5.0}
+    limits: {min: 0.0, max: 3.3}
     safe: 0.0
   AO_03:
     card: PXI6739
     capability: AnalogOutput
     channel: ao3
-    limits: {min: 0.0, max: 5.0}
+    limits: {min: 0.0, max: 3.3}
     safe: 0.0
 
   # --- PXIe-6537 static (software-timed) digital lines ---------------------
