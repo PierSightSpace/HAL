@@ -12,7 +12,7 @@ point, never evidence. The bridge safety design (`docs/bridge-protocol.md`,
 
 ## Behaviour table
 
-Chassis `desktop-13aeuh7` (cards `PXI2Slot2_2` = PXIe-6739, `PXI2Slot9` = PXIe-6537).
+Chassis `desktop-13aeuh7` (cards `PXI2Slot2_2` = PXIe-6739, `PXI2Slot4` = PXIe-6537 (was `PXI2Slot9` until 2026-12-01), `PXI2Slot2_3` = PXI-6509).
 
 | Card | Behaviour | Result | How measured | Date |
 |------|-----------|--------|--------------|------|
@@ -73,7 +73,7 @@ Software alone can't make a pin safe if the service hangs or is killed (row
 - **Watchdog timer tasks** (`nidaqmx.system.WatchdogTask`,
   `DAQmxCreateWatchdogTimerTaskEx`): if software stops resetting the watchdog
   within the timeout, the device drives configured *expiration states* on its
-  lines. Check whether creating one on `PXI2Slot2_2` / `PXI2Slot9` succeeds, which
+  lines. Check whether creating one on `PXI2Slot2_2` / `PXI2Slot4` succeeds, which
   channel types it accepts (digital lines only, or AO too), and measure the
   expiry with a scope.
 - **Power-up states** (`DAQmxSetAnalogPowerUpStatesWithOutputType`,
