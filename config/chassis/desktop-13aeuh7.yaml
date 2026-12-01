@@ -6,16 +6,18 @@
 # No code changes are needed to add or edit a chassis — only this file.
 #
 # Inventory, enumerated 2026-11-23 through the NI-DAQmx C API
-# (DAQmxGetSysDevNames; NI-DAQmx 26.8) and Windows PnP — all NI devices present:
+# (DAQmxGetSysDevNames; NI-DAQmx 26.8) and Windows PnP; slots updated 2026-12-01
+# from NI MAX after the cards were re-seated (6537 moved to slot 4, 6509 added):
 #   NI MAX name   Product     PXI chassis/slot  Serial      Notes
 #   PXI2Slot2_2   PXIe-6739   2 / 2             0x2A0DD5D   64 AO, ±10 V range
-#   PXI2Slot9     PXIe-6537   2 / 9             0x2921251   32 DIO, ports 0-3 x 8 lines
+#   PXI2Slot2_3   PXI-6509    2 / 2 (_3)        TBD         96 DIO, ports 0-11 x 8 lines, 5 V logic
+#   PXI2Slot4     PXIe-6537   2 / 4             TBD         32 DIO, ports 0-3 x 8 lines (was PXI2Slot9, 0x2921251)
 #   (PCI-GPIB, NI-488.2 — not a pxi_hal card; not used)
 # No NI-FGEN or NI-VISA (serial) instruments are present. Cards that exist on
-# other chassis (6509, 5412, 6323, 8431) are deliberately absent from this file.
-# Re-check against NI MAX before trusting this list.
+# other chassis (5412, 6323, 8431) are deliberately absent from this file.
+# Re-check against NI MAX before trusting this list; fill in the TBD serials.
 #
-# STATUS: both cards are `backend: real` but their adapters are HW-PENDING on
+# STATUS: all three cards are `backend: real` but their adapters are HW-PENDING on
 # this chassis — no `pytest -m hw` test has run here yet, and nothing has been
 # measured with a meter (see docs/card-behaviour.md). Until then, treat every
 # electrical claim below as unverified.
@@ -33,7 +35,13 @@ cards:
     resource: PXI2Slot2_2
   PXI6537:                  # PXIe-6537, 32-line high-speed digital I/O (NI-DAQmx) — PRESENT
     backend: real
-    resource: PXI2Slot9
+    resource: PXI2Slot4
+  PXI6509:                  # PXI-6509, 96-line static digital I/O, 5 V logic (NI-DAQmx) — PRESENT
+    backend: real
+    resource: PXI2Slot2_3
+    # No 6509 signals are declared yet: nothing in this file drives a 6509 line
+    # (5 V) until its pin map is agreed. The HIL PXI_6509 emulator opens the
+    # undeclared lines as inputs.
 
 signals:
   # --- PXIe-6739 analog outputs -------------------------------------------
