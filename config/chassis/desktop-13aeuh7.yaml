@@ -77,6 +77,74 @@ signals:
     limits: {min: 0.0, max: 3.3}
     safe: 0.0
 
+  # --- PXIe-6739 NTC outputs for hil_bridge (thermal loop) -----------------
+  # The OBC's NTC inputs: a plant temperature as the divider voltage the OBC
+  # would read (Model 44006, 10 kOhm pull-up to 3.3 V). Safe = 1.65 V = 25 C:
+  # the card shows it whenever hil_bridge is not driving the pin (start order,
+  # a crash, a card restart). An undeclared pin's safe 0 V reads as ~150 C, and
+  # hil_bridge refuses a map whose NTC pin has any other safe value. Channels and
+  # names follow hil's emulators/hil_bridge/maps/default.yaml; keep them in step.
+  NTC_CH0:                          # BAT main
+    card: PXI6739
+    capability: AnalogOutput
+    channel: ao30
+    limits: {min: 0.0, max: 3.3}
+    safe: 1.65
+  NTC_CH1:                          # BAT redundant
+    card: PXI6739
+    capability: AnalogOutput
+    channel: ao26
+    limits: {min: 0.0, max: 3.3}
+    safe: 1.65
+  NTC_CH2:                          # OBC main
+    card: PXI6739
+    capability: AnalogOutput
+    channel: ao24
+    limits: {min: 0.0, max: 3.3}
+    safe: 1.65
+  NTC_CH3:                          # OBC redundant
+    card: PXI6739
+    capability: AnalogOutput
+    channel: ao22
+    limits: {min: 0.0, max: 3.3}
+    safe: 1.65
+  NTC_CH4:                          # PLC main
+    card: PXI6739
+    capability: AnalogOutput
+    channel: ao25
+    limits: {min: 0.0, max: 3.3}
+    safe: 1.65
+  NTC_CH5:                          # PLC redundant
+    card: PXI6739
+    capability: AnalogOutput
+    channel: ao21
+    limits: {min: 0.0, max: 3.3}
+    safe: 1.65
+  NTC_CH6:                          # RA hinge main
+    card: PXI6739
+    capability: AnalogOutput
+    channel: ao31
+    limits: {min: 0.0, max: 3.3}
+    safe: 1.65
+  NTC_CH7:                          # RA hinge redundant
+    card: PXI6739
+    capability: AnalogOutput
+    channel: ao29
+    limits: {min: 0.0, max: 3.3}
+    safe: 1.65
+  NTC_CH8:                          # RA bracket main
+    card: PXI6739
+    capability: AnalogOutput
+    channel: ao28
+    limits: {min: 0.0, max: 3.3}
+    safe: 1.65
+  NTC_CH9:                          # RA bracket redundant
+    card: PXI6739
+    capability: AnalogOutput
+    channel: ao27
+    limits: {min: 0.0, max: 3.3}
+    safe: 1.65
+
   # --- PXIe-6537 static (software-timed) digital lines ---------------------
   # Held levels: DigitalIO keeps its DAQmx task open for as long as the bench or
   # bridge runs, so a level stays put between writes (brief item 4). Whether the
