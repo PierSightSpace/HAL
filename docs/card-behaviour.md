@@ -12,7 +12,7 @@ point, never evidence. The bridge safety design (`docs/bridge-protocol.md`,
 
 ## Behaviour table
 
-Chassis `desktop-13aeuh7` (cards `PXI2Slot2_2` = PXIe-6739, `PXI2Slot4` = PXIe-6537 (was `PXI2Slot9` until 2026-12-01), `PXI2Slot2_3` = PXI-6509).
+Chassis `desktop-13aeuh7` (cards `PXI2Slot2_2` = PXIe-6739, `PXI2Slot4` = PXIe-6537 (was `PXI2Slot9` until 2026-12-01), `PXI2Slot3` = PXI-6509).
 
 | Card | Behaviour | Result | How measured | Date |
 |------|-----------|--------|--------------|------|
