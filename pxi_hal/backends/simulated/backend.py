@@ -16,6 +16,7 @@ from pxi_hal.backends.simulated.analog_output import SimulatedAnalogOutput
 from pxi_hal.backends.simulated.counter import SimulatedCounter
 from pxi_hal.backends.simulated.digital_io import SimulatedDigitalIO
 from pxi_hal.backends.simulated.digital_pattern import SimulatedDigitalPattern
+from pxi_hal.backends.simulated.digital_watch import SimulatedDigitalWatch
 from pxi_hal.backends.simulated.serial_bus import SimulatedSerialBus
 from pxi_hal.backends.simulated.waveform_generator import SimulatedWaveformGenerator
 from pxi_hal.capabilities.resource import Resource
@@ -103,6 +104,11 @@ def _build_digital_pattern(channel: str, **options: Any) -> Resource:
     return SimulatedDigitalPattern(channel=channel, num_lines=options.get("num_lines", 8))
 
 
+def _build_digital_watch(channel: str, **options: Any) -> Resource:
+    _check_options("DigitalWatch", channel, options, {"initial"})
+    return SimulatedDigitalWatch(channel=channel, initial=options.get("initial", 0))
+
+
 # capability name -> builder(channel, **options) -> Resource
 _BUILDERS: dict[str, Callable[..., Resource]] = {
     "DigitalIO": _build_digital_io,
@@ -112,6 +118,7 @@ _BUILDERS: dict[str, Callable[..., Resource]] = {
     "Counter": _build_counter,
     "SerialBus": _build_serial_bus,
     "DigitalPattern": _build_digital_pattern,
+    "DigitalWatch": _build_digital_watch,
 }
 
 

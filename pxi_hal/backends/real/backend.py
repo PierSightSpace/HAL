@@ -20,6 +20,7 @@ from pxi_hal.backends.real.analog_input import RealAnalogInput
 from pxi_hal.backends.real.analog_output import RealAnalogOutput
 from pxi_hal.backends.real.digital_io import RealDigitalIO
 from pxi_hal.backends.real.digital_pattern import RealDigitalPattern
+from pxi_hal.backends.real.digital_watch import RealDigitalWatch
 from pxi_hal.backends.real.skeletons import RealCounter, RealSerialBus
 from pxi_hal.backends.real.waveform_generator import RealWaveformGenerator
 from pxi_hal.capabilities.resource import Resource
@@ -36,6 +37,7 @@ _HARDWARE_OPTIONS: dict[str, set[str]] = {
     "Counter": {"edge", "mode"},
     "SerialBus": {"baud", "mode", "data_bits", "stop_bits", "parity", "encoding"},
     "DigitalPattern": {"num_lines"},
+    "DigitalWatch": set(),
 }
 
 _ADAPTERS: dict[str, type[Resource]] = {
@@ -46,6 +48,7 @@ _ADAPTERS: dict[str, type[Resource]] = {
     "Counter": RealCounter,
     "SerialBus": RealSerialBus,
     "DigitalPattern": RealDigitalPattern,
+    "DigitalWatch": RealDigitalWatch,
 }
 
 

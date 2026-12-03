@@ -11,6 +11,7 @@ from pxi_hal.capabilities.analog_output import AnalogOutput
 from pxi_hal.capabilities.counter import Counter, Edge
 from pxi_hal.capabilities.digital_io import DigitalIO, Direction
 from pxi_hal.capabilities.digital_pattern import DigitalPattern
+from pxi_hal.capabilities.digital_watch import DigitalWatch, WatchChange
 from pxi_hal.capabilities.resource import Resource
 from pxi_hal.capabilities.scaling import Limits, Scale
 from pxi_hal.capabilities.serial_bus import SerialBus, SerialMode
@@ -29,6 +30,8 @@ __all__ = [
     "DigitalIO",
     "Direction",
     "DigitalPattern",
+    "DigitalWatch",
+    "WatchChange",
     "AnalogInput",
     "AnalogOutput",
     "Counter",
